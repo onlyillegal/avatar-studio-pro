@@ -67,10 +67,11 @@ function classifyMaterial(meshName, matName) {
 
   if (m === 'mat_skin_body' || meshName === 'Mesh_Body_Nude') return 'bodySkin';
   if (m === 'mat_skin_face' || meshName === 'Mesh_Head_Face') return 'faceSkin';
-  if (m === 'mat_eye_iris' || meshName === 'Mesh_Eyes_Iris') return 'eye';
+  if (m === 'mat_eye_iris' || /^mesh_eyes(?!_cornea)/i.test(meshName || '')) return 'eye';
   if (m === 'mat_eye_cornea' || meshName === 'Mesh_Eyes_Cornea') return 'cornea';
-  if (m === 'mat_eyelash' || meshName === 'Mesh_Eyelashes') return 'lash';
-  if (m === 'mat_eyebrow' || meshName === 'Mesh_Eyebrows') return 'brow';
+  if (m === 'mat_eyelash' || /^mesh_eyelash/i.test(meshName || '')) return 'lash';
+  if (m === 'mat_eyebrow' || /^mesh_eyebrow/i.test(meshName || '')) return 'brow';
+  if (/^mesh_(teeth|tongue)/i.test(meshName || '')) return 'lip';
   if (m === 'mat_hair' || /^hair_/i.test(meshName || '')) return 'hair';
   if (/^garment_/i.test(meshName || '') || m.startsWith('mat_garment_')) return 'cloth';
 
@@ -115,9 +116,9 @@ export class MaterialLibrary {
     };
 
     this.state = {
-      skinTone: '#f5cbb7',
-      skinTintStrength: 0.72,
-      subsurfaceGlow: 0.55,
+      skinTone: '#e8baa2',
+      skinTintStrength: 0.45,
+      subsurfaceGlow: 0.38,
       skinDew: 0.25,
       cheekBlush: 0.30,
       eyeshadow: 0.28,
@@ -129,8 +130,8 @@ export class MaterialLibrary {
       limbalRing: 0.65,
       pupilSize: 0.50,
       hairRoot: '#3a261d',
-      hairOmbre: '#e29ac2',
-      hairGloss: 0.60,
+      hairOmbre: '#5e3b2a',
+      hairGloss: 0.45,
       anatomyDetail: 0.55,
       areolaColor: '#c88872',
       areolaSize: 0.50
@@ -229,12 +230,13 @@ export class MaterialLibrary {
           }
           if (key === 'skinPoresNormal') {
             [...this.upgraded.faceSkin, ...this.upgraded.bodySkin].forEach((m) => {
-              m.normalMap = tex; m.normalScale.set(0.34, 0.34); m.needsUpdate = true;
+              const s = m.userData.isModularRig ? 0.18 : 0.34;
+              m.normalMap = tex; m.normalScale.set(s, s); m.needsUpdate = true;
             });
           }
           if (key === 'skinRoughness') {
             [...this.upgraded.faceSkin, ...this.upgraded.bodySkin].forEach((m) => {
-              m.roughnessMap = tex; m.needsUpdate = true;
+              if (!m.userData.isModularRig) { m.roughnessMap = tex; m.needsUpdate = true; }
             });
           }
           if (key === 'irisPhotoreal') {
@@ -273,7 +275,7 @@ export class MaterialLibrary {
             color: 0xffffff,
             map: isModularRig ? null : origMap,
             transparent: true,
-            opacity: isModularRig ? 0.16 : 0.9,
+            opacity: isModularRig ? 0.14 : 0.9,
             depthWrite: false,
             roughness: 0.015,
             metalness: 0.0,
@@ -288,13 +290,17 @@ export class MaterialLibrary {
         }
 
         if (kind === 'brow' || kind === 'lash') {
+          const hasEmbeddedTex = Boolean(origMap);
           const mat = new THREE.MeshPhysicalMaterial({
             name: orig.name || kind,
-            color: isModularRig ? new THREE.Color(this.state.hairRoot).multiplyScalar(0.75) : (orig.color?.clone?.() || 0x1c181d),
-            map: isModularRig ? null : origMap,
-            transparent: !isModularRig,
-            depthWrite: isModularRig,
-            roughness: 0.65,
+            color: hasEmbeddedTex
+              ? new THREE.Color(0xffffff)
+              : (isModularRig ? new THREE.Color(this.state.hairRoot).multiplyScalar(0.75) : (orig.color?.clone?.() || 0x1c181d)),
+            map: hasEmbeddedTex ? origMap : null,
+            transparent: hasEmbeddedTex || !isModularRig,
+            alphaTest: hasEmbeddedTex ? 0.08 : 0,
+            depthWrite: false,
+            roughness: 0.62,
             metalness: 0.0,
             side: THREE.DoubleSide
           });
@@ -303,37 +309,45 @@ export class MaterialLibrary {
           return mat;
         }
 
+        const hasOrigMap = Boolean(origMap);
         const phys = new THREE.MeshPhysicalMaterial({
           name: orig.name || kind,
           color: isSkin ? new THREE.Color(0xffffff) : (orig.color?.clone?.() || new THREE.Color(0xffffff)),
-          map: isSkin ? (origMap || this.textures.skinAlbedoBase) : (kind === 'eye' && isModularRig ? this.textures.irisPhotoreal : origMap),
+          map: isSkin
+            ? (hasOrigMap ? origMap : (isModularRig ? null : this.textures.skinAlbedoBase))
+            : (kind === 'eye' && isModularRig && !hasOrigMap ? this.textures.irisPhotoreal : origMap),
           normalMap: isSkin ? this.textures.skinPoresNormal : (orig.normalMap || null),
-          normalScale: isSkin ? new THREE.Vector2(0.34, 0.34) : new THREE.Vector2(1, 1),
-          roughnessMap: isSkin ? this.textures.skinRoughness : null,
-          transparent: !isSkin && kind !== 'sclera' && kind !== 'eye' && Boolean(orig.transparent),
-          alphaTest: kind === 'eye' ? (isModularRig ? 0 : (orig.alphaTest > 0 ? orig.alphaTest : 0.45)) : (orig.alphaTest > 0 ? orig.alphaTest : 0),
+          normalScale: isSkin ? new THREE.Vector2(isModularRig ? 0.18 : 0.34, isModularRig ? 0.18 : 0.34) : new THREE.Vector2(1, 1),
+          roughnessMap: isSkin && !isModularRig ? this.textures.skinRoughness : null,
+          transparent: !isSkin && kind !== 'sclera' && kind !== 'eye' && Boolean(orig.transparent || (kind === 'hair' && hasOrigMap)),
+          alphaTest: kind === 'eye'
+            ? (isModularRig ? (hasOrigMap ? 0.25 : 0) : (orig.alphaTest > 0 ? orig.alphaTest : 0.45))
+            : (kind === 'hair' && hasOrigMap ? (orig.alphaTest > 0 ? orig.alphaTest : 0.25) : (orig.alphaTest > 0 ? orig.alphaTest : 0)),
           side: (kind === 'hair') ? THREE.DoubleSide : (orig.side ?? THREE.FrontSide),
           roughness: isSkin
-            ? THREE.MathUtils.lerp(0.55, 0.20, this.state.skinDew)
-            : kind === 'eye' ? 0.06 : kind === 'sclera' ? 0.55 : kind === 'hair' ? 0.32 : 0.50,
-          metalness: kind === 'hair' ? 0.08 : 0.0,
-          clearcoat: isSkin ? THREE.MathUtils.lerp(0.0, 0.85, this.state.skinDew) : kind === 'eye' ? 0.65 : kind === 'hair' ? this.state.hairGloss * 0.6 : 0.06,
-          clearcoatRoughness: isSkin ? 0.18 : 0.06,
-          ior: kind === 'eye' ? 1.376 : 1.45,
-          sheen: isSkin ? 0.38 : kind === 'hair' ? 0.55 : 0.18,
-          sheenColor: new THREE.Color(isSkin ? '#ff8a78' : '#f7d8ed'),
-          sheenRoughness: 0.50
+            ? THREE.MathUtils.lerp(0.58, 0.38, this.state.skinDew)
+            : kind === 'eye' ? 0.08 : kind === 'sclera' ? 0.42 : kind === 'hair' ? 0.62 : 0.50,
+          metalness: kind === 'hair' ? 0.02 : 0.0,
+          clearcoat: isSkin ? THREE.MathUtils.lerp(0.0, 0.35, this.state.skinDew) : kind === 'eye' ? 0.95 : kind === 'hair' ? this.state.hairGloss * 0.14 : 0.06,
+          clearcoatRoughness: isSkin ? 0.28 : kind === 'eye' ? 0.03 : 0.38,
+          ior: kind === 'eye' ? 1.376 : 1.44,
+          sheen: isSkin ? 0.24 : kind === 'hair' ? 0.14 : 0.18,
+          sheenColor: new THREE.Color(isSkin ? '#ff9482' : '#d8c2b6'),
+          sheenRoughness: 0.62
         });
 
         phys.userData.aspKind = kind;
-        phys.userData.useBaseAlbedo = isSkin && !origMap;
-        phys.userData.useBaseIris = kind === 'eye' && isModularRig;
+        phys.userData.isModularRig = isModularRig;
+        phys.userData.useBaseAlbedo = isSkin && !hasOrigMap && !isModularRig;
+        phys.userData.useBaseIris = kind === 'eye' && isModularRig && !hasOrigMap;
+        phys.userData.hasEmbeddedIris = kind === 'eye' && isModularRig && hasOrigMap;
 
         if (kind === 'sclera') obj.renderOrder = Math.max(obj.renderOrder || 0, 1);
         else if (kind === 'eye') obj.renderOrder = Math.max(obj.renderOrder || 0, 2);
 
         if (kind === 'faceSkin' || kind === 'bodySkin') {
           const isFace = kind === 'faceSkin';
+          const applyLegacyOverlays = !isModularRig;
           phys.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, this.skinUniforms);
             shader.vertexShader = shader.vertexShader
@@ -365,12 +379,22 @@ export class MaterialLibrary {
               .replace(
                 '#include <map_fragment>',
                 `#include <map_fragment>
+                ${isModularRig ? (hasOrigMap ? `
+                // Clean luminance-preserving PBR tint over MPFB2 UV-aligned skin albedo
+                vec3 baseRgb = diffuseColor.rgb;
+                float lum = dot(baseRgb, vec3(0.299, 0.587, 0.114));
+                vec3 tinted = uSkinTone * clamp(lum * 1.15 + 0.08, 0.22, 1.05);
+                diffuseColor.rgb = mix(baseRgb, tinted, uSkinTintStrength * 0.78);
+                ` : `
+                // Clean flat PBR skin tone (no mismatched UV overlays)
+                diffuseColor.rgb = uSkinTone;
+                `) : `
                 // True multiplicative + luminance-preserving Skin Tone tinting
                 vec3 baseRgb = diffuseColor.rgb;
                 float lum = dot(baseRgb, vec3(0.299, 0.587, 0.114));
                 vec3 tinted = uSkinTone * (0.45 + lum * 0.78);
                 diffuseColor.rgb = mix(baseRgb, tinted, uSkinTintStrength);
-                ${isFace ? `
+                ${applyLegacyOverlays && isFace ? `
                 vec4 bTex = texture2D(uBlushMap, vAspUv);
                 diffuseColor.rgb = mix(diffuseColor.rgb, bTex.rgb, bTex.a * uBlush * 0.65);
                 vec4 esTex = texture2D(uEyeshadowMap, vAspUv);
@@ -379,28 +403,29 @@ export class MaterialLibrary {
                 diffuseColor.rgb = mix(diffuseColor.rgb, elTex.rgb, elTex.a * uEyeliner * 0.75);
                 vec4 lpTex = texture2D(uLipMap, vAspUv);
                 diffuseColor.rgb = mix(diffuseColor.rgb, lpTex.rgb, lpTex.a * uLipGloss * 0.62);
-                ` : `
+                ` : applyLegacyOverlays ? `
                 if (uAnatomyDetail > 0.01) {
-                  // Scale overlay softly around bust UV region using uAreolaSize
                   vec4 anat = texture2D(uAnatomyMap, vAspUv);
                   vec3 aTint = mix(diffuseColor.rgb, anat.rgb * uAreolaColor * 1.15, 0.85);
                   diffuseColor.rgb = mix(diffuseColor.rgb, aTint, anat.a * uAnatomyDetail * (0.55 + uAreolaSize * 0.45));
                 }
-                `}`
+                ` : ''}`}`
               )
               .replace(
                 '#include <dithering_fragment>',
                 `vec3 nV = normalize(vViewPosition);
                 vec3 nS = normalize(normal);
                 float ndotv = clamp(dot(nS, nV), 0.0, 1.0);
-                float fres = pow(1.0 - ndotv, 2.2);
-                float wrapGlow = smoothstep(-0.2, 0.72, 1.0 - abs(ndotv));
-                float sssMask = mix(0.6, 1.4, texture2D(uSssMap, vAspUv).r);
-                gl_FragColor.rgb += uSssColor * (fres * 0.24 + wrapGlow * 0.07) * uSssStrength * sssMask;
+                float fres = pow(1.0 - ndotv, 2.5);
+                float wrapGlow = smoothstep(-0.1, 0.78, 1.0 - abs(ndotv));
+                float sssMask = ${isModularRig ? '1.0' : 'mix(0.6, 1.4, texture2D(uSssMap, vAspUv).r)'};
+                gl_FragColor.rgb += uSssColor * (fres * 0.11 + wrapGlow * 0.03) * uSssStrength * sssMask;
                 #include <dithering_fragment>`
               );
           };
-          phys.customProgramCacheKey = () => (isFace ? 'asp-4k-face-skin-v5' : 'asp-4k-body-skin-v5');
+          phys.customProgramCacheKey = () => (isModularRig
+            ? (hasOrigMap ? 'asp-mpfb-skin-tex-v7' : 'asp-mpfb-skin-clean-v7')
+            : (isFace ? 'asp-4k-face-skin-v5' : 'asp-4k-body-skin-v5'));
           this.upgraded[kind].push(phys);
         } else if (kind === 'eye') {
           phys.onBeforeCompile = (shader) => {
@@ -423,7 +448,7 @@ export class MaterialLibrary {
                 `#include <map_fragment>
                 float eyeLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
                 vec3 iCol = mix(uIrisPrimary, uIrisGradient, clamp(1.0 - eyeLum, 0.0, 1.0));
-                ${isModularRig ? `
+                ${isModularRig && !hasOrigMap ? `
                 float er = length((vEyeUv - 0.5) * 2.0);
                 float pupilR = mix(0.14, 0.34, uPupilSize);
                 float pupilM = 1.0 - smoothstep(pupilR * 0.72, pupilR, er);
@@ -432,13 +457,14 @@ export class MaterialLibrary {
                 irisCol = mix(irisCol, vec3(0.02, 0.02, 0.03), max(pupilM, limbalM * 0.85));
                 diffuseColor.rgb = er > 0.96 ? vec3(0.95, 0.95, 0.97) : irisCol;
                 ` : `
-                float irisDepth = smoothstep(0.08, 0.55, eyeLum);
-                diffuseColor.rgb = mix(diffuseColor.rgb, iCol * (0.45 + eyeLum * 1.15), irisDepth * 0.42);
-                diffuseColor.rgb *= mix(0.88, 1.0, smoothstep(0.10, 0.26 + uPupilSize * 0.12, eyeLum));
+                // Preserve real sclera & iris detail on MPFB2/VRM eyes; subtly tint iris hues only
+                float sat = length(diffuseColor.rgb - vec3(eyeLum));
+                float irisDepth = smoothstep(0.06, 0.25, sat);
+                diffuseColor.rgb = mix(diffuseColor.rgb, iCol * (0.45 + eyeLum * 1.25), irisDepth * 0.38);
                 `}`
               );
           };
-          phys.customProgramCacheKey = () => (isModularRig ? 'asp-mod-iris-v5' : 'asp-vrm-iris-v5');
+          phys.customProgramCacheKey = () => (isModularRig && !hasOrigMap ? 'asp-mod-iris-v5' : 'asp-mpfb-eye-v6');
           this.upgraded.eye.push(phys);
         } else if (kind === 'hair') {
           phys.onBeforeCompile = (shader) => {
@@ -459,14 +485,14 @@ export class MaterialLibrary {
                 '#include <color_fragment>',
                 `#include <color_fragment>
                 float om = smoothstep(0.0, 0.85, 1.0 - clamp(vHairUv.y, 0.0, 1.0));
-                vec3 hTint = mix(uRootColor, uOmbreColor, om * 0.65);
-                diffuseColor.rgb = mix(diffuseColor.rgb, hTint, 0.82);
-                float halo1 = exp(-pow((vHairUv.y - 0.68) * 9.0, 2.0));
-                float halo2 = exp(-pow((vHairUv.y - 0.42) * 14.0, 2.0));
-                diffuseColor.rgb += mix(vec3(0.24, 0.22, 0.28), uOmbreColor, 0.25) * (halo1 * 0.38 + halo2 * 0.18) * uHairGloss;`
+                vec3 hTint = mix(uRootColor, uOmbreColor, om * 0.25);
+                float hLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+                diffuseColor.rgb = mix(diffuseColor.rgb, hTint * (0.45 + hLum * 1.15), ${hasOrigMap ? '0.72' : '0.82'});
+                float halo1 = exp(-pow((vHairUv.y - 0.68) * 10.0, 2.0));
+                diffuseColor.rgb += mix(vec3(0.14, 0.11, 0.10), uOmbreColor, 0.12) * halo1 * 0.08 * uHairGloss;`
               );
           };
-          phys.customProgramCacheKey = () => 'asp-hair-aniso-v5';
+          phys.customProgramCacheKey = () => (hasOrigMap ? 'asp-hair-tex-v8' : 'asp-hair-aniso-v5');
           this.upgraded.hair.push(phys);
         } else {
           this.upgraded[kind].push(phys);
@@ -488,10 +514,10 @@ export class MaterialLibrary {
     if (partial.skinTintStrength !== undefined) this.skinUniforms.uSkinTintStrength.value = partial.skinTintStrength;
     if (partial.subsurfaceGlow !== undefined) this.skinUniforms.uSssStrength.value = partial.subsurfaceGlow;
     if (partial.skinDew !== undefined) {
-      const r = THREE.MathUtils.lerp(0.55, 0.20, partial.skinDew);
-      const cc = THREE.MathUtils.lerp(0.0, 0.85, partial.skinDew);
+      const r = THREE.MathUtils.lerp(0.58, 0.38, partial.skinDew);
+      const cc = THREE.MathUtils.lerp(0.0, 0.35, partial.skinDew);
       [...this.upgraded.faceSkin, ...this.upgraded.bodySkin].forEach((m) => {
-        m.roughness = r; m.clearcoat = cc; m.clearcoatRoughness = 0.18;
+        m.roughness = r; m.clearcoat = cc; m.clearcoatRoughness = 0.28;
       });
     }
     if (partial.cheekBlush !== undefined) this.skinUniforms.uBlush.value = partial.cheekBlush;

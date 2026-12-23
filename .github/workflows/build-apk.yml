@@ -41,11 +41,11 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Synthesize 4K PBR textures, compile modular GLB rig, and bundle VRMs & MediaPipe
+      - name: Synthesize 4K PBR textures and bundle VRMs & MediaPipe
         run: |
           mkdir -p src/public/models src/public/textures src/public/mediapipe/wasm
           node tools/generate_pbr_textures.mjs
-          node tools/build_modular_rig.mjs
+          test -s src/public/models/studio_base_character.glb || { echo "Missing committed MPFB2 studio_base_character.glb"; exit 1; }
           curl -fL -o src/public/models/AvatarSample_A.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_A.vrm"
           curl -fL -o src/public/models/AvatarSample_B.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_B.vrm"
           curl -fL -o src/public/models/AliciaSolid.vrm "https://raw.githubusercontent.com/vrm-c/UniVRM/master/Tests/Models/Alicia_vrm-0.51/AliciaSolid_vrm-0.51.vrm"

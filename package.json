@@ -7,8 +7,7 @@
   "scripts": {
     "dev": "vite",
     "generate:textures": "node tools/generate_pbr_textures.mjs",
-    "build:rig": "node tools/build_modular_rig.mjs",
-    "build": "node tools/generate_pbr_textures.mjs && node tools/build_modular_rig.mjs && vite build",
+    "build": "node tools/generate_pbr_textures.mjs && vite build",
     "preview": "vite preview",
     "cap:sync": "npx cap sync android"
   },

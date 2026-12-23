@@ -79,33 +79,33 @@ export const EXPRESSION_DEFS = [
   { key: 'oh', label: 'Mouth OH', min: 0, max: 1, step: 0.05, default: 0.0 }
 ];
 
-// Normalized VRM humanoid -> modular GLB bone name map
+// Normalized VRM humanoid -> modular GLB / MPFB2 game_engine bone name map
 const BONE_ALIASES = {
-  hips: ['Hips', 'hips'],
-  spine: ['Spine', 'spine'],
-  chest: ['Chest', 'chest'],
-  upperChest: ['UpperChest', 'upperChest'],
-  neck: ['Neck', 'neck'],
+  hips: ['Hips', 'hips', 'pelvis'],
+  spine: ['Spine', 'spine', 'spine_01'],
+  chest: ['Chest', 'chest', 'spine_02'],
+  upperChest: ['UpperChest', 'upperChest', 'spine_03'],
+  neck: ['Neck', 'neck', 'neck_01'],
   head: ['Head', 'head'],
   jaw: ['Jaw', 'jaw'],
   leftEye: ['LeftEye', 'leftEye'],
   rightEye: ['RightEye', 'rightEye'],
-  leftShoulder: ['LeftShoulder', 'leftShoulder'],
-  rightShoulder: ['RightShoulder', 'rightShoulder'],
-  leftUpperArm: ['LeftUpperArm', 'leftUpperArm'],
-  rightUpperArm: ['RightUpperArm', 'rightUpperArm'],
-  leftLowerArm: ['LeftLowerArm', 'leftLowerArm'],
-  rightLowerArm: ['RightLowerArm', 'rightLowerArm'],
-  leftHand: ['LeftHand', 'leftHand'],
-  rightHand: ['RightHand', 'rightHand'],
-  leftUpperLeg: ['LeftUpperLeg', 'leftUpperLeg'],
-  rightUpperLeg: ['RightUpperLeg', 'rightUpperLeg'],
-  leftLowerLeg: ['LeftLowerLeg', 'leftLowerLeg'],
-  rightLowerLeg: ['RightLowerLeg', 'rightLowerLeg'],
-  leftFoot: ['LeftFoot', 'leftFoot'],
-  rightFoot: ['RightFoot', 'rightFoot'],
-  leftToes: ['LeftToes', 'leftToes'],
-  rightToes: ['RightToes', 'rightToes']
+  leftShoulder: ['LeftShoulder', 'leftShoulder', 'clavicle_l'],
+  rightShoulder: ['RightShoulder', 'rightShoulder', 'clavicle_r'],
+  leftUpperArm: ['LeftUpperArm', 'leftUpperArm', 'upperarm_l'],
+  rightUpperArm: ['RightUpperArm', 'rightUpperArm', 'upperarm_r'],
+  leftLowerArm: ['LeftLowerArm', 'leftLowerArm', 'lowerarm_l'],
+  rightLowerArm: ['RightLowerArm', 'rightLowerArm', 'lowerarm_r'],
+  leftHand: ['LeftHand', 'leftHand', 'hand_l'],
+  rightHand: ['RightHand', 'rightHand', 'hand_r'],
+  leftUpperLeg: ['LeftUpperLeg', 'leftUpperLeg', 'thigh_l'],
+  rightUpperLeg: ['RightUpperLeg', 'rightUpperLeg', 'thigh_r'],
+  leftLowerLeg: ['LeftLowerLeg', 'leftLowerLeg', 'calf_l'],
+  rightLowerLeg: ['RightLowerLeg', 'rightLowerLeg', 'calf_r'],
+  leftFoot: ['LeftFoot', 'leftFoot', 'foot_l'],
+  rightFoot: ['RightFoot', 'rightFoot', 'foot_r'],
+  leftToes: ['LeftToes', 'leftToes', 'ball_l'],
+  rightToes: ['RightToes', 'rightToes', 'ball_r']
 };
 
 const PACKS_DIR = 'AvatarStudioPacks';
@@ -123,6 +123,8 @@ export class CharacterRig {
 
     this.bones = new Map(); // name -> THREE.Bone
     this.boneRestPos = new Map(); // name -> Vector3
+    this.boneRestQuat = new Map(); // name -> Quaternion (local rest)
+    this.boneWorldRestQuat = new Map(); // name -> Quaternion (world rest at load)
     this.bodyMeshes = []; // Mesh_Body_Nude + Garment_*
     this.faceMeshes = []; // Mesh_Head_Face + Eyes + Lashes + Brows
     this.hairMeshes = new Map(); // Hair_* -> Mesh
@@ -237,6 +239,8 @@ export class CharacterRig {
     }
     this.bones.clear();
     this.boneRestPos.clear();
+    this.boneRestQuat.clear();
+    this.boneWorldRestQuat.clear();
     this.bodyMeshes = [];
     this.faceMeshes = [];
     this.hairMeshes.clear();
@@ -274,11 +278,16 @@ export class CharacterRig {
       this.modelScene.position.y = this._baseFootOffset;
     }
 
-    // Index all bones & rest positions for spring physics and retargeting
+    // Index all bones & rest transforms for spring physics and retargeting
+    this.modelScene.updateMatrixWorld(true);
     this.modelScene.traverse((obj) => {
       if (obj.isBone) {
         this.bones.set(obj.name, obj);
         this.boneRestPos.set(obj.name, obj.position.clone());
+        this.boneRestQuat.set(obj.name, obj.quaternion.clone());
+        const wq = new THREE.Quaternion();
+        obj.getWorldQuaternion(wq);
+        this.boneWorldRestQuat.set(obj.name, wq);
       }
       if (!obj.isMesh) return;
       obj.frustumCulled = false;
@@ -294,13 +303,21 @@ export class CharacterRig {
       } else if (obj.name === 'Mesh_Head_Face') {
         this.primaryHeadMesh = obj;
         this.faceMeshes.push(obj);
-      } else if (/^Mesh_(Eyes_|Eyelashes|Eyebrows)/.test(obj.name)) {
+      } else if (/^Mesh_(Eyes|Eyelashes|Eyebrows|Teeth|Tongue)/i.test(obj.name)) {
         this.faceMeshes.push(obj);
       }
     });
 
+    // Continuous MPFB2 topology carries head + face shape keys directly on Mesh_Body_Nude
+    if (!this.primaryHeadMesh && this.primaryBodyMesh) {
+      this.primaryHeadMesh = this.primaryBodyMesh;
+      if (!this.faceMeshes.includes(this.primaryBodyMesh)) {
+        this.faceMeshes.push(this.primaryBodyMesh);
+      }
+    }
+
     // Ensure morph targets are initialized on all meshes carrying targetNames
-    [...this.bodyMeshes, ...this.faceMeshes].forEach((m) => {
+    new Set([...this.bodyMeshes, ...this.faceMeshes]).forEach((m) => {
       if (m.geometry?.morphAttributes?.position?.length && !m.morphTargetInfluences?.length) {
         m.updateMorphTargets();
       }
@@ -309,7 +326,10 @@ export class CharacterRig {
     this.materials.upgradeModelMaterials(this.modelScene, { isModularRig: this.isModularRig });
 
     if (this.isModularRig) {
-      this.setHairStyle(this.activeHairId);
+      const targetHair = this.hairMeshes.has(this.activeHairId)
+        ? this.activeHairId
+        : (this.hairMeshes.keys().next().value || this.activeHairId);
+      this.setHairStyle(targetHair);
     }
 
     this.applyBodyMorphs();
@@ -378,14 +398,14 @@ export class CharacterRig {
       this.bodyState.pelvicContour = 0.0;
       this.materials?.update?.({ anatomyDetail: 0.0 });
     } else if (valid === 'natural') {
-      this.bodyState.nippleProjection = Math.max(0.45, this.bodyState.nippleProjection || 0.45);
-      this.bodyState.areolaPuffiness = Math.max(0.35, this.bodyState.areolaPuffiness || 0.35);
-      this.bodyState.pelvicContour = Math.max(0.45, this.bodyState.pelvicContour || 0.45);
+      this.bodyState.nippleProjection = 0.45;
+      this.bodyState.areolaPuffiness = 0.35;
+      this.bodyState.pelvicContour = 0.45;
       this.materials?.update?.({ anatomyDetail: 0.55 });
     } else {
-      this.bodyState.nippleProjection = Math.max(0.95, this.bodyState.nippleProjection || 0.95);
-      this.bodyState.areolaPuffiness = Math.max(0.75, this.bodyState.areolaPuffiness || 0.75);
-      this.bodyState.pelvicContour = Math.max(0.95, this.bodyState.pelvicContour || 0.95);
+      this.bodyState.nippleProjection = 0.95;
+      this.bodyState.areolaPuffiness = 0.75;
+      this.bodyState.pelvicContour = 0.95;
       this.materials?.update?.({ anatomyDetail: 1.0 });
     }
     this.applyBodyMorphs();
@@ -408,9 +428,9 @@ export class CharacterRig {
         this._setMorphOnMesh(mesh, def.key, infl);
       }
     }
-    // Keep bodyHeight morph clean on GPU too for inspection
+    // Never double-scale: height is handled solely via uniform modelScene.scale
     for (const mesh of this.bodyMeshes) {
-      this._setMorphOnMesh(mesh, 'bodyHeight', h - 1.0);
+      this._setMorphOnMesh(mesh, 'bodyHeight', 0);
     }
 
     // Fallback bone scaling for imported VRMs without morph targets

@@ -1,7 +1,8 @@
 node_modules/
 dist/
 android/
-src/public/models/
+src/public/models/*
+!src/public/models/studio_base_character.glb
 src/public/textures/
 src/public/mediapipe/
 *.log

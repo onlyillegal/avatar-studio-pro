@@ -113,6 +113,9 @@ export class PhysicsAnimEngine {
 
     this._tmpEuler = new THREE.Euler();
     this._tmpQuat = new THREE.Quaternion();
+    this._tmpDeltaQ = new THREE.Quaternion();
+    this._tmpTargetQ = new THREE.Quaternion();
+    this._tmpInvWQ = new THREE.Quaternion();
   }
 
   setPose(id) {
@@ -152,8 +155,10 @@ export class PhysicsAnimEngine {
       st.x = st.y = st.z = st.vx = st.vy = st.vz = 0;
       const bone = this.character.bones.get(name);
       const rest = this.character.boneRestPos.get(name);
+      const restQ = this.character.boneRestQuat?.get(name);
       if (bone && rest) bone.position.copy(rest);
-      if (bone) bone.rotation.set(0, 0, 0);
+      if (bone && restQ) bone.quaternion.copy(restQ);
+      else if (bone) bone.rotation.set(0, 0, 0);
     }
     if (this.character.vrm?.springBoneManager?.reset) {
       try { this.character.vrm.springBoneManager.reset(); } catch {}
@@ -172,8 +177,23 @@ export class PhysicsAnimEngine {
   _slerpBoneEuler(bone, targetEuler, alpha) {
     if (!bone) return;
     this._tmpEuler.set(targetEuler[0] || 0, targetEuler[1] || 0, targetEuler[2] || 0, 'XYZ');
-    this._tmpQuat.setFromEuler(this._tmpEuler);
-    bone.quaternion.slerp(this._tmpQuat, alpha);
+    this._tmpDeltaQ.setFromEuler(this._tmpEuler);
+
+    const restLocal = this.character.boneRestQuat?.get(bone.name);
+    const restWorld = this.character.boneWorldRestQuat?.get(bone.name);
+    if (restLocal && restWorld && this.character.isModularRig) {
+      // Conjugate world/character-space delta into the bone's local rest frame:
+      // targetLocal = restLocal * (restWorld^-1 * deltaWorld * restWorld)
+      this._tmpInvWQ.copy(restWorld).invert();
+      this._tmpQuat.copy(this._tmpInvWQ).multiply(this._tmpDeltaQ).multiply(restWorld);
+      this._tmpTargetQ.copy(restLocal).multiply(this._tmpQuat);
+      bone.quaternion.slerp(this._tmpTargetQ, alpha);
+    } else if (restLocal) {
+      this._tmpTargetQ.copy(restLocal).multiply(this._tmpDeltaQ);
+      bone.quaternion.slerp(this._tmpTargetQ, alpha);
+    } else {
+      bone.quaternion.slerp(this._tmpDeltaQ, alpha);
+    }
   }
 
   update(rawDelta) {
