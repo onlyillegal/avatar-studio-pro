@@ -1,0 +1,12 @@
+{
+  "appId": "com.trippy.avatarstudiopro",
+  "appName": "Avatar Studio Pro",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0d0f14"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

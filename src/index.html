@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#0d0f14" />
+  <title>Avatar Studio Pro</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="studio-canvas" aria-label="3D Character Viewport"></canvas>
+
+    <!-- Framing Guide Overlay (9:16 / 4:5 / 1:1) -->
+    <div id="frame-guide" class="frame-guide hidden" data-aspect="9:16">
+      <div class="frame-guide-box">
+        <span class="frame-guide-badge" id="frame-guide-label">9:16 REELS</span>
+      </div>
+    </div>
+
+    <!-- Floating Top Controls -->
+    <header id="top-bar" class="top-bar glass-pill-row">
+      <button id="btn-hide-ui" class="icon-pill" type="button" title="Hide UI" aria-label="Hide UI">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <span>Avatar Studio Pro</span>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-compare" class="text-pill" type="button" title="Hold to Compare">
+          Compare
+        </button>
+        <button id="btn-quick-capture" class="icon-pill primary-tint" type="button" title="Capture 4K PNG" aria-label="Capture 4K PNG">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hidden UI Restore Chip -->
+    <button id="btn-show-ui" class="restore-ui-btn hidden" type="button" aria-label="Show UI">
+      Show UI
+    </button>
+
+    <!-- Collapsible Floating Reference Card (Image-to-3D) -->
+    <aside id="ref-card" class="ref-card hidden" aria-label="Reference Image">
+      <div class="ref-card-header">
+        <span>Reference</span>
+        <button id="btn-ref-collapse" type="button" aria-label="Collapse reference">–</button>
+        <button id="btn-ref-close" type="button" aria-label="Close reference">×</button>
+      </div>
+      <img id="ref-card-img" alt="Imported character reference" />
+      <div id="ref-card-swatches" class="ref-swatches"></div>
+    </aside>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Draggable Liquid Glass Editor Sheet -->
+    <section id="editor-sheet" class="editor-sheet open" data-state="default" aria-label="Character Editor Drawer">
+      <div id="sheet-handle" class="sheet-handle-area" role="button" tabindex="0" aria-label="Resize drawer">
+        <div class="sheet-handle-bar"></div>
+      </div>
+
+      <div class="sheet-header">
+        <h2 id="sheet-title">Face Sculpt</h2>
+        <div id="sheet-header-actions" class="sheet-header-actions"></div>
+      </div>
+
+      <div id="sheet-subtabs" class="sheet-subtabs hidden"></div>
+
+      <div id="sheet-content" class="sheet-content"></div>
+    </section>
+
+    <!-- Floating Bottom Body-Part Icon Dock -->
+    <nav id="bottom-dock" class="bottom-dock" aria-label="Editor Categories">
+      <button class="dock-btn active" data-tab="face" type="button" aria-label="Face">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M9 10h.01M15 10h.01"/>
+          <path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>
+        </svg>
+        <span>Face</span>
+      </button>
+      <button class="dock-btn" data-tab="hair" type="button" aria-label="Hair">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 19c-1-3-1-8 0-11a6 6 0 0 1 12 0c1 3 1 8 0 11"/>
+          <path d="M8 9c2 1 6 1 8 0"/>
+        </svg>
+        <span>Hair</span>
+      </button>
+      <button class="dock-btn" data-tab="body" type="button" aria-label="Body">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="2.2"/>
+          <path d="M9 9.5h6l1 4.5-2 1-.5 6h-3L10 15l-2-1 1-4.5Z"/>
+        </svg>
+        <span>Body</span>
+      </button>
+      <button class="dock-btn" data-tab="skin" type="button" aria-label="Skin and Makeup">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.7C8 7.5 5.5 10.8 5.5 14a6.5 6.5 0 0 0 13 0c0-3.2-2.5-6.5-6.5-11.3Z"/>
+        </svg>
+        <span>Skin</span>
+      </button>
+      <button class="dock-btn" data-tab="wardrobe" type="button" aria-label="Wardrobe">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 4 6 6l-3 4 3 2 1-2v10h10V10l1 2 3-2-3-4-3-2a3 3 0 0 1-6 0Z"/>
+        </svg>
+        <span>Closet</span>
+      </button>
+      <button class="dock-btn" data-tab="poses" type="button" aria-label="Poses and Animation">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="13" cy="4.5" r="1.8"/>
+          <path d="M8 9.5 12 8l4 2 2 3M12 8l-1 5 4 3 1 5M11 13l-3 4-2 4"/>
+        </svg>
+        <span>Poses</span>
+      </button>
+      <button class="dock-btn" data-tab="studio" type="button" aria-label="Studio">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>
+        </svg>
+        <span>Studio</span>
+      </button>
+    </nav>
+
+    <!-- Hidden File Inputs -->
+    <input id="input-vrm" type="file" accept=".vrm,.glb,.gltf" hidden />
+    <input id="input-ref-image" type="file" accept="image/*" hidden />
+    <input id="input-bg-image" type="file" accept="image/*" hidden />
+    <input id="input-mocap-video" type="file" accept="video/*" hidden />
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

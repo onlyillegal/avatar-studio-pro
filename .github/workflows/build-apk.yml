@@ -1,0 +1,80 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Add Android platform if missing
+        run: npx cap add android || true
+
+      - name: Inject required Android permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            node -e "
+              const fs = require('fs');
+              let xml = fs.readFileSync('$MANIFEST', 'utf8');
+              const perms = [
+                'android.permission.CAMERA',
+                'android.permission.RECORD_AUDIO',
+                'android.permission.READ_MEDIA_IMAGES',
+                'android.permission.READ_MEDIA_VIDEO',
+                'android.permission.WRITE_EXTERNAL_STORAGE'
+              ];
+              const missing = perms
+                .filter(p => !xml.includes(p))
+                .map(p => '    <uses-permission android:name=\"' + p + '\" />')
+                .join('\n');
+              if (missing) {
+                xml = xml.replace('<application', missing + '\n\n    <application');
+                fs.writeFileSync('$MANIFEST', xml, 'utf8');
+              }
+            "
+          fi
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: avatar-studio-pro-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
