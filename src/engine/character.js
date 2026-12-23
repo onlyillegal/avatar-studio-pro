@@ -6,106 +6,150 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import JSZip from 'jszip';
 
 export const BUNDLED_CHARACTERS = [
-  { id: 'AvatarSample_A', label: 'Sample A (VRoid)', path: './models/AvatarSample_A.vrm' },
-  { id: 'AvatarSample_B', label: 'Sample B (VRoid)', path: './models/AvatarSample_B.vrm' },
-  { id: 'AvatarSample_C', label: 'Sample C (VRoid)', path: './models/AvatarSample_C.vrm' },
-  { id: 'VRM1_Twist_Sample', label: 'VRM 1.0 Twist Rig', path: './models/VRM1_Twist_Sample.vrm' },
-  { id: 'AliciaSolid', label: 'Alicia Solid', path: './models/AliciaSolid.vrm' }
+  { id: 'studio_base_character', label: 'Studio Modular Base', path: './models/studio_base_character.glb', type: 'modular' },
+  { id: 'AvatarSample_A', label: 'Sample A (VRM)', path: './models/AvatarSample_A.vrm', type: 'vrm' },
+  { id: 'AvatarSample_B', label: 'Sample B (VRM)', path: './models/AvatarSample_B.vrm', type: 'vrm' },
+  { id: 'AliciaSolid', label: 'Alicia Solid (VRM)', path: './models/AliciaSolid.vrm', type: 'vrm' }
 ];
 
-// 16 Face Sculpt & Landmark Controls
+export const HAIR_STYLES = [
+  { id: 'Hair_LongSilky', label: 'Long Silky' },
+  { id: 'Hair_HighPonytail', label: 'High Ponytail' },
+  { id: 'Hair_TwinTails', label: 'Twin Tails' },
+  { id: 'Hair_WolfCut', label: 'Wolf Cut' },
+  { id: 'Hair_SleekBob', label: 'Sleek Bob' },
+  { id: 'Hair_WavyGlam', label: 'Wavy Glam' }
+];
+
+// 18 Body & Anatomy Morph Controls
+export const BODY_SCULPT_DEFS = [
+  { key: 'bustSize', label: 'Bust Size', min: 0.0, max: 2.0, step: 0.05, default: 1.0, neutral: 1.0 },
+  { key: 'bustFullness', label: 'Bust Fullness', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'bustSpacing', label: 'Bust Spacing', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'bustLift', label: 'Bust Lift', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'nippleProjection', label: 'Nipple Size', min: 0.0, max: 1.5, step: 0.05, default: 0.45, neutral: 0.0 },
+  { key: 'areolaPuffiness', label: 'Areola Puffiness', min: 0.0, max: 1.0, step: 0.05, default: 0.35, neutral: 0.0 },
+  { key: 'waistTaper', label: 'Waist Taper', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'stomachTone', label: 'Stomach Tone', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'hipCurve', label: 'Hip Curve', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'gluteProjection', label: 'Glute Projection', min: 0.0, max: 2.0, step: 0.05, default: 1.0, neutral: 1.0 },
+  { key: 'gluteLift', label: 'Glute Lift', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'thighFullness', label: 'Thigh Fullness', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'calfTone', label: 'Calf Tone', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'shoulderWidth', label: 'Shoulder Width', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'armSlenderness', label: 'Arm Slenderness', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'neckLength', label: 'Neck Length', min: -1.0, max: 1.0, step: 0.05, default: 0.0, neutral: 0.0 },
+  { key: 'pelvicContour', label: 'Pelvic Contour', min: 0.0, max: 1.5, step: 0.05, default: 0.45, neutral: 0.0 },
+  { key: 'bodyHeight', label: 'Height', min: 0.85, max: 1.15, step: 0.01, default: 1.0, neutral: 1.0 }
+];
+
+// 18 Face Sculpt + 11 Expression & Lip-Sync Controls
 export const FACE_SCULPT_DEFS = [
-  { key: 'eyeSize', label: 'Eye Size', min: 0.5, max: 1.5, step: 0.05, default: 1.0 },
-  { key: 'eyeTilt', label: 'Eye Tilt', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'eyeSize', label: 'Eye Size', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'eyeAlmondTilt', label: 'Eye Almond Tilt', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'eyeSpacing', label: 'Eye Spacing', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'irisScale', label: 'Iris Scale', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'pupilSize', label: 'Pupil Size', min: 0.0, max: 1.0, step: 0.05, default: 0.5 },
   { key: 'browArch', label: 'Brow Arch', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'browHeight', label: 'Brow Height', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
   { key: 'noseBridge', label: 'Nose Bridge', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
   { key: 'noseTip', label: 'Nose Tip', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
-  { key: 'lipFullness', label: 'Lip Fullness', min: 0.5, max: 1.6, step: 0.05, default: 1.0 },
-  { key: 'cheekFullness', label: 'Cheek Fullness', min: 0.5, max: 1.5, step: 0.05, default: 1.0 },
-  { key: 'jawTaper', label: 'Jaw Taper', min: 0.6, max: 1.4, step: 0.05, default: 1.0 },
+  { key: 'noseWidth', label: 'Nose Width', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'lipFullness', label: 'Lip Fullness', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'cupidsBow', label: "Cupid's Bow", min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'cornerSmile', label: 'Corner Smile', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'cheekFullness', label: 'Cheek Fullness', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'jawTaper', label: 'Jaw Taper', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
   { key: 'chinSoftness', label: 'Chin Softness', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
-  { key: 'faceWidth', label: 'Face Width', min: 0.8, max: 1.2, step: 0.02, default: 1.0 },
-  { key: 'happy', label: 'Smile (Happy)', min: 0, max: 1, step: 0.05, default: 0.0 },
-  { key: 'relaxed', label: 'Soft Relaxed', min: 0, max: 1, step: 0.05, default: 0.0 },
-  { key: 'surprised', label: 'Surprised', min: 0, max: 1, step: 0.05, default: 0.0 },
-  { key: 'angry', label: 'Fierce Brow', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'faceWidth', label: 'Face Width', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
+  { key: 'eyelashLength', label: 'Eyelash Length', min: 0.0, max: 1.0, step: 0.05, default: 0.2 }
+];
+
+export const EXPRESSION_DEFS = [
   { key: 'blinkLeft', label: 'Wink Left', min: 0, max: 1, step: 0.05, default: 0.0 },
-  { key: 'blinkRight', label: 'Wink Right', min: 0, max: 1, step: 0.05, default: 0.0 }
+  { key: 'blinkRight', label: 'Wink Right', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'happy', label: 'Happy', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'surprised', label: 'Surprised', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'angry', label: 'Angry', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'sad', label: 'Sad', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'aa', label: 'Mouth AA', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'ih', label: 'Mouth IH', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'ou', label: 'Mouth OU', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'ee', label: 'Mouth EE', min: 0, max: 1, step: 0.05, default: 0.0 },
+  { key: 'oh', label: 'Mouth OH', min: 0, max: 1, step: 0.05, default: 0.0 }
 ];
 
-export const FACE_EXPRESSION_KEYS = [
-  'happy', 'angry', 'sad', 'relaxed', 'surprised',
-  'blinkLeft', 'blinkRight', 'aa', 'ih', 'ou', 'ee', 'oh'
-];
-
-// True Vertex-Level Body Sculpt Controls
-export const BODY_SCULPT_DEFS = [
-  { key: 'bustSize', label: 'Bust Size', min: 0.0, max: 2.0, step: 0.05, default: 1.0 },
-  { key: 'bustFullness', label: 'Bust Fullness', min: 0.0, max: 1.5, step: 0.05, default: 0.75 },
-  { key: 'bustSpacing', label: 'Bust Spacing', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
-  { key: 'waistTaper', label: 'Waist Taper', min: 0.5, max: 1.5, step: 0.05, default: 1.0 },
-  { key: 'hipCurve', label: 'Hip Curve', min: 0.6, max: 1.6, step: 0.05, default: 1.0 },
-  { key: 'gluteProjection', label: 'Glute Projection', min: 0.5, max: 1.8, step: 0.05, default: 1.0 },
-  { key: 'gluteLift', label: 'Glute Lift', min: -1.0, max: 1.0, step: 0.05, default: 0.0 },
-  { key: 'thighFullness', label: 'Thigh Fullness', min: 0.6, max: 1.5, step: 0.05, default: 1.0 },
-  { key: 'shoulderWidth', label: 'Shoulder Width', min: 0.7, max: 1.3, step: 0.02, default: 1.0 },
-  { key: 'height', label: 'Height', min: 0.85, max: 1.15, step: 0.01, default: 1.0 },
-  { key: 'headRatio', label: 'Head Ratio', min: 0.8, max: 1.2, step: 0.02, default: 1.0 }
-];
+// Normalized VRM humanoid -> modular GLB bone name map
+const BONE_ALIASES = {
+  hips: ['Hips', 'hips'],
+  spine: ['Spine', 'spine'],
+  chest: ['Chest', 'chest'],
+  upperChest: ['UpperChest', 'upperChest'],
+  neck: ['Neck', 'neck'],
+  head: ['Head', 'head'],
+  jaw: ['Jaw', 'jaw'],
+  leftEye: ['LeftEye', 'leftEye'],
+  rightEye: ['RightEye', 'rightEye'],
+  leftShoulder: ['LeftShoulder', 'leftShoulder'],
+  rightShoulder: ['RightShoulder', 'rightShoulder'],
+  leftUpperArm: ['LeftUpperArm', 'leftUpperArm'],
+  rightUpperArm: ['RightUpperArm', 'rightUpperArm'],
+  leftLowerArm: ['LeftLowerArm', 'leftLowerArm'],
+  rightLowerArm: ['RightLowerArm', 'rightLowerArm'],
+  leftHand: ['LeftHand', 'leftHand'],
+  rightHand: ['RightHand', 'rightHand'],
+  leftUpperLeg: ['LeftUpperLeg', 'leftUpperLeg'],
+  rightUpperLeg: ['RightUpperLeg', 'rightUpperLeg'],
+  leftLowerLeg: ['LeftLowerLeg', 'leftLowerLeg'],
+  rightLowerLeg: ['RightLowerLeg', 'rightLowerLeg'],
+  leftFoot: ['LeftFoot', 'leftFoot'],
+  rightFoot: ['RightFoot', 'rightFoot'],
+  leftToes: ['LeftToes', 'leftToes'],
+  rightToes: ['RightToes', 'rightToes']
+};
 
 const PACKS_DIR = 'AvatarStudioPacks';
-
-function gaussian2(dx, dy, dz, sx, sy, sz) {
-  return Math.exp(-((dx / sx) ** 2 + (dy / sy) ** 2 + (dz / sz) ** 2));
-}
-
-function pointToSegmentDistSq(px, py, pz, ax, ay, az, bx, by, bz) {
-  const abx = bx - ax, aby = by - ay, abz = bz - az;
-  const apx = px - ax, apy = py - ay, apz = pz - az;
-  const lenSq = abx * abx + aby * aby + abz * abz;
-  const t = lenSq > 1e-6 ? THREE.MathUtils.clamp((apx * abx + apy * aby + apz * abz) / lenSq, 0, 1) : 0;
-  const cx = ax + abx * t, cy = ay + aby * t, cz = az + abz * t;
-  return {
-    t,
-    cx, cy, cz,
-    distSq: (px - cx) ** 2 + (py - cy) ** 2 + (pz - cz) ** 2
-  };
-}
 
 export class CharacterRig {
   constructor(materials) {
     this.materials = materials;
     this.root = new THREE.Group();
     this.root.name = 'AvatarStudioRoot';
+    this.modelScene = null;
     this.vrm = null;
+    this.isModularRig = false;
     this.activeModelId = null;
+    this.activeHairId = 'Hair_LongSilky';
+
+    this.bones = new Map(); // name -> THREE.Bone
+    this.boneRestPos = new Map(); // name -> Vector3
+    this.bodyMeshes = []; // Mesh_Body_Nude + Garment_*
+    this.faceMeshes = []; // Mesh_Head_Face + Eyes + Lashes + Brows
+    this.hairMeshes = new Map(); // Hair_* -> Mesh
+    this.garmentMeshes = new Map(); // Garment_* -> Mesh
+    this.primaryBodyMesh = null;
+    this.primaryHeadMesh = null;
+
+    this.bodyState = { anatomicalMode: 'natural', areolaSize: 0.5 };
+    BODY_SCULPT_DEFS.forEach((d) => { this.bodyState[d.key] = d.default; });
 
     this.faceState = {};
     FACE_SCULPT_DEFS.forEach((d) => { this.faceState[d.key] = d.default; });
-    FACE_EXPRESSION_KEYS.forEach((k) => { if (!(k in this.faceState)) this.faceState[k] = 0.0; });
-
-    this.bodyState = {
-      anatomicalMode: 'natural', // 'off' | 'natural' | 'detailed'
-      nippleSize: 0.45
-    };
-    BODY_SCULPT_DEFS.forEach((d) => { this.bodyState[d.key] = d.default; });
-
-    this.morphEntries = []; // { mesh, basePositions, masks, isFace, isBody }
-    this.morphListeners = new Set();
-    this.jiggleOffset = { bx: 0, by: 0, bz: 0, gx: 0, gy: 0 };
-    this._needsMeshMorph = false;
-    this._baseFootOffset = 0;
+    EXPRESSION_DEFS.forEach((d) => { this.faceState[d.key] = d.default; });
 
     this.localPacks = [];
     this.thumbnails = new Map();
+    this._onLoadedCallbacks = new Set();
+    this._baseFootOffset = 0;
+
     this.gltfLoader = new GLTFLoader();
     this.gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
     this.initPackDirectory();
   }
 
-  registerMorphListener(fn) {
-    this.morphListeners.add(fn);
-    return () => this.morphListeners.delete(fn);
+  onModelLoaded(fn) {
+    this._onLoadedCallbacks.add(fn);
+    return () => this._onLoadedCallbacks.delete(fn);
   }
 
   async initPackDirectory() {
@@ -113,9 +157,7 @@ export class CharacterRig {
     try {
       await Filesystem.mkdir({ path: PACKS_DIR, directory: Directory.Data, recursive: true });
       await this.refreshLocalPackIndex();
-    } catch {
-      // Non-native fallback
-    }
+    } catch {}
   }
 
   async refreshLocalPackIndex() {
@@ -125,9 +167,7 @@ export class CharacterRig {
       this.localPacks = res.files
         .filter((f) => /\.(vrm|glb|gltf|hdr)$/i.test(f.name))
         .map((f) => ({ id: f.name, name: f.name, uri: f.uri }));
-    } catch {
-      this.localPacks = [];
-    }
+    } catch { this.localPacks = []; }
     return this.localPacks;
   }
 
@@ -150,7 +190,7 @@ export class CharacterRig {
         imported.push({ name: cleanName, blob });
       }
       await this.refreshLocalPackIndex();
-      return { type: 'ZIP', count: imported.length, first: imported[0] || null, items: imported };
+      return { type: 'ZIP', count: imported.length, first: imported[0] || null };
     }
     if (Capacitor.isNativePlatform()) {
       await Filesystem.writeFile({
@@ -167,37 +207,14 @@ export class CharacterRig {
     if (!pack?.name) return;
     if (Capacitor.isNativePlatform()) {
       const res = await Filesystem.readFile({ path: `${PACKS_DIR}/${pack.name}`, directory: Directory.Data });
-      const binStr = atob(res.data);
-      const bytes = new Uint8Array(binStr.length);
-      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-      const blob = new Blob([bytes]);
-      const url = URL.createObjectURL(blob);
-      try {
-        return await this.loadVRMFromURL(url, pack.name);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
+      const bin = atob(res.data);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes]));
+      try { return await this.loadCharacterFromURL(url, pack.name); }
+      finally { URL.revokeObjectURL(url); }
     }
-    if (pack.uri) return this.loadVRMFromURL(pack.uri, pack.name);
-  }
-
-  captureThumbnail(renderer, modelId = this.activeModelId) {
-    if (!renderer?.domElement || !modelId) return null;
-    try {
-      const src = renderer.domElement;
-      const thumb = document.createElement('canvas');
-      thumb.width = 96;
-      thumb.height = 128;
-      const ctx = thumb.getContext('2d');
-      const sw = Math.min(src.width, src.height * 0.75);
-      const sx = (src.width - sw) * 0.5;
-      ctx.drawImage(src, sx, 0, sw, src.height * 0.78, 0, 0, 96, 128);
-      const url = thumb.toDataURL('image/jpeg', 0.72);
-      this.thumbnails.set(modelId, url);
-      return url;
-    } catch {
-      return null;
-    }
+    if (pack.uri) return this.loadCharacterFromURL(pack.uri, pack.name);
   }
 
   blobToBase64(blob) {
@@ -209,530 +226,259 @@ export class CharacterRig {
     });
   }
 
-  async loadVRMFromURL(url, label = 'Character') {
-    const gltf = await this.gltfLoader.loadAsync(url);
-    const vrm = gltf.userData.vrm;
-    if (!vrm) throw new Error('Selected file does not contain a valid VRM humanoid rig.');
-
-    if (this.vrm) {
-      this.root.remove(this.vrm.scene);
-      VRMUtils.deepDispose(this.vrm.scene);
+  _clearCurrentModel() {
+    if (this.modelScene) {
+      this.root.remove(this.modelScene);
+      if (this.vrm) {
+        try { VRMUtils.deepDispose(this.vrm.scene); } catch {}
+      }
+      this.modelScene = null;
       this.vrm = null;
-      this.morphEntries = [];
+    }
+    this.bones.clear();
+    this.boneRestPos.clear();
+    this.bodyMeshes = [];
+    this.faceMeshes = [];
+    this.hairMeshes.clear();
+    this.garmentMeshes.clear();
+    this.primaryBodyMesh = null;
+    this.primaryHeadMesh = null;
+    this.isModularRig = false;
+  }
+
+  async loadCharacterFromURL(url, id = 'Character') {
+    const gltf = await this.gltfLoader.loadAsync(url);
+    this._clearCurrentModel();
+
+    const vrm = gltf.userData?.vrm || null;
+    if (vrm) {
+      VRMUtils.removeUnnecessaryVertices(gltf.scene);
+      VRMUtils.combineSkeletons(gltf.scene);
+      VRMUtils.rotateVRM0(vrm);
+      this.vrm = vrm;
+      this.modelScene = vrm.scene;
+      this.isModularRig = false;
+    } else {
+      this.modelScene = gltf.scene;
+      this.isModularRig = Boolean(gltf.scene.getObjectByName('Mesh_Body_Nude'));
     }
 
-    VRMUtils.removeUnnecessaryVertices(gltf.scene);
-    VRMUtils.combineSkeletons(gltf.scene);
-    VRMUtils.rotateVRM0(vrm);
+    this.activeModelId = id;
+    this.root.add(this.modelScene);
+    this.modelScene.updateMatrixWorld(true);
 
-    this.vrm = vrm;
-    this.activeModelId = label;
-    this.root.add(vrm.scene);
-    vrm.scene.updateMatrixWorld(true);
-
-    // Measure ground offset so feet rest cleanly on y = 0
-    const bbox = new THREE.Box3().setFromObject(vrm.scene);
+    // Ground character soles cleanly at y = 0
+    const bbox = new THREE.Box3().setFromObject(this.modelScene);
     this._baseFootOffset = isFinite(bbox.min.y) ? -bbox.min.y : 0;
-    vrm.scene.position.y = this._baseFootOffset;
-    vrm.scene.updateMatrixWorld(true);
+    if (Math.abs(this._baseFootOffset) < 0.25) {
+      this.modelScene.position.y = this._baseFootOffset;
+    }
 
-    this.materials.upgradeModelMaterials(vrm.scene);
-    this._buildMorphMasks(vrm);
-    this.applyFaceState();
-    this.applyBodyState();
+    // Index all bones & rest positions for spring physics and retargeting
+    this.modelScene.traverse((obj) => {
+      if (obj.isBone) {
+        this.bones.set(obj.name, obj);
+        this.boneRestPos.set(obj.name, obj.position.clone());
+      }
+      if (!obj.isMesh) return;
+      obj.frustumCulled = false;
 
-    // Sync anatomical detail level into materials
-    this.setAnatomicalMode(this.bodyState.anatomicalMode);
-    this._notifyMorphListeners(true);
-    return vrm;
+      if (obj.name === 'Mesh_Body_Nude') {
+        this.primaryBodyMesh = obj;
+        this.bodyMeshes.push(obj);
+      } else if (/^Garment_/i.test(obj.name)) {
+        this.garmentMeshes.set(obj.name, obj);
+        this.bodyMeshes.push(obj);
+      } else if (/^Hair_/i.test(obj.name)) {
+        this.hairMeshes.set(obj.name, obj);
+      } else if (obj.name === 'Mesh_Head_Face') {
+        this.primaryHeadMesh = obj;
+        this.faceMeshes.push(obj);
+      } else if (/^Mesh_(Eyes_|Eyelashes|Eyebrows)/.test(obj.name)) {
+        this.faceMeshes.push(obj);
+      }
+    });
+
+    // Ensure morph targets are initialized on all meshes carrying targetNames
+    [...this.bodyMeshes, ...this.faceMeshes].forEach((m) => {
+      if (m.geometry?.morphAttributes?.position?.length && !m.morphTargetInfluences?.length) {
+        m.updateMorphTargets();
+      }
+    });
+
+    this.materials.upgradeModelMaterials(this.modelScene, { isModularRig: this.isModularRig });
+
+    if (this.isModularRig) {
+      this.setHairStyle(this.activeHairId);
+    }
+
+    this.applyBodyMorphs();
+    this.applyFaceMorphs();
+    this.setAnatomyMode(this.bodyState.anatomicalMode || 'natural');
+
+    for (const fn of this._onLoadedCallbacks) {
+      try { fn(this); } catch {}
+    }
+    return this;
+  }
+
+  async loadVRMFromURL(url, id = 'Character') {
+    return this.loadCharacterFromURL(url, id);
   }
 
   async loadVRMFromFile(file) {
     const url = URL.createObjectURL(file);
-    try {
-      return await this.loadVRMFromURL(url, file.name);
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    try { return await this.loadCharacterFromURL(url, file.name); }
+    finally { URL.revokeObjectURL(url); }
   }
 
   getBone(name) {
-    return this.vrm?.humanoid?.getNormalizedBoneNode(name) || null;
+    if (this.vrm?.humanoid) {
+      const n = this.vrm.humanoid.getNormalizedBoneNode(name);
+      if (n) return n;
+    }
+    if (this.bones.has(name)) return this.bones.get(name);
+    const aliases = BONE_ALIASES[name];
+    if (aliases) {
+      for (const a of aliases) {
+        if (this.bones.has(a)) return this.bones.get(a);
+      }
+    }
+    return null;
   }
 
-  _getBoneWorldPos(name, fallback) {
-    const node = this.getBone(name);
-    if (!node) return fallback.clone();
-    const out = new THREE.Vector3();
-    node.getWorldPosition(out);
-    return out;
+  setHairStyle(hairId) {
+    this.activeHairId = hairId;
+    if (!this.hairMeshes.size) return;
+    for (const [id, mesh] of this.hairMeshes.entries()) {
+      mesh.visible = id === hairId;
+    }
   }
 
-  _buildMorphMasks(vrm) {
-    this.morphEntries = [];
-    vrm.scene.updateMatrixWorld(true);
-
-    // Collect world-space normalized humanoid bone landmarks
-    const wp = {
-      hips: this._getBoneWorldPos('hips', new THREE.Vector3(0, 0.90, 0)),
-      spine: this._getBoneWorldPos('spine', new THREE.Vector3(0, 1.04, 0)),
-      chest: this._getBoneWorldPos('chest', new THREE.Vector3(0, 1.18, 0)),
-      upperChest: this._getBoneWorldPos('upperChest', new THREE.Vector3(0, 1.28, 0)),
-      neck: this._getBoneWorldPos('neck', new THREE.Vector3(0, 1.40, 0)),
-      head: this._getBoneWorldPos('head', new THREE.Vector3(0, 1.48, 0)),
-      lShoulder: this._getBoneWorldPos('leftShoulder', new THREE.Vector3(0.11, 1.34, 0)),
-      rShoulder: this._getBoneWorldPos('rightShoulder', new THREE.Vector3(-0.11, 1.34, 0)),
-      lUpperLeg: this._getBoneWorldPos('leftUpperLeg', new THREE.Vector3(0.085, 0.86, 0)),
-      rUpperLeg: this._getBoneWorldPos('rightUpperLeg', new THREE.Vector3(-0.085, 0.86, 0)),
-      lLowerLeg: this._getBoneWorldPos('leftLowerLeg', new THREE.Vector3(0.085, 0.45, 0)),
-      rLowerLeg: this._getBoneWorldPos('rightLowerLeg', new THREE.Vector3(-0.085, 0.45, 0))
-    };
-
-    const torsoCenterY = wp.upperChest.y * 0.65 + wp.chest.y * 0.35;
-    const torsoH = Math.max(0.28, wp.neck.y - wp.hips.y);
-    const bustY = torsoCenterY - torsoH * 0.08;
-    const bustX = Math.max(0.068, Math.abs(wp.lShoulder.x - wp.rShoulder.x) * 0.33);
-    const waistY = wp.spine.y * 0.55 + (wp.hips.y + wp.chest.y) * 0.225;
-    const gluteY = wp.hips.y - torsoH * 0.09;
-
-    // Pass bust landmarks to material shader for subtle anatomical shading
-    this.materials?.setBustLandmarks?.(bustX, bustY, wp.upperChest.z + 0.085);
-    this.landmarks = { ...wp, bustX, bustY, waistY, gluteY, torsoH };
-
-    const seenGeos = new Set();
-
-    vrm.scene.traverse((obj) => {
-      if (!obj.isSkinnedMesh || !obj.geometry?.attributes?.position) return;
-      const lowerName = (obj.name || '').toLowerCase();
-      const matNames = (Array.isArray(obj.material) ? obj.material : [obj.material])
-        .map((m) => (m?.name || '').toLowerCase())
-        .join(' ');
-      if (/(hair|lash|brow|eyewhite|eyeiris|eyehighlight|eyeextra|teeth|tongue|shoes|footwear)/.test(matNames || lowerName)) return;
-      if (!matNames && /(hair|lash|brow|eye|teeth|tongue)/.test(lowerName)) return;
-
-      // Clone geometry if shared so morphs never double-apply
-      if (seenGeos.has(obj.geometry)) {
-        obj.geometry = obj.geometry.clone();
-      }
-      seenGeos.add(obj.geometry);
-
-      const posAttr = obj.geometry.attributes.position;
-      const basePositions = new Float32Array(posAttr.array);
-      const count = posAttr.count;
-      const isFaceMesh = /(face_00_skin|face)/.test(matNames) || (/(face|head)/.test(lowerName) && !/(body|skin)/.test(lowerName));
-      const isBodySkin = /(body_00_skin|_skin|skin)/.test(matNames) && !isFaceMesh && !/(cloth|tops|bottoms|shoes|dress)/.test(matNames);
-      const isBodyMesh = !isFaceMesh;
-
-      // Transform landmarks into this mesh's exact local bind coordinate space
-      const toLocal = (v) => obj.worldToLocal(v.clone());
-      const lHips = toLocal(wp.hips);
-      const lSpine = toLocal(wp.spine);
-      const lChest = toLocal(wp.chest);
-      const lUpperChest = toLocal(wp.upperChest);
-      const lHead = toLocal(wp.head);
-      const lBustCenterL = toLocal(new THREE.Vector3(bustX, bustY, wp.upperChest.z + 0.072));
-      const lBustCenterR = toLocal(new THREE.Vector3(-bustX, bustY, wp.upperChest.z + 0.072));
-      const lGluteCenterL = toLocal(new THREE.Vector3(0.078, gluteY, wp.hips.z - 0.075));
-      const lGluteCenterR = toLocal(new THREE.Vector3(-0.078, gluteY, wp.hips.z - 0.075));
-      const lWaist = toLocal(new THREE.Vector3(0, waistY, wp.spine.z));
-      const lLU = toLocal(wp.lUpperLeg);
-      const lRU = toLocal(wp.rUpperLeg);
-      const lLL = toLocal(wp.lLowerLeg);
-      const lRL = toLocal(wp.rLowerLeg);
-
-      const masks = {};
-
-      if (isBodyMesh) {
-        masks.bustL = new Float32Array(count);
-        masks.bustR = new Float32Array(count);
-        masks.bustApexL = new Float32Array(count);
-        masks.bustApexR = new Float32Array(count);
-        masks.waist = new Float32Array(count);
-        masks.hip = new Float32Array(count);
-        masks.gluteL = new Float32Array(count);
-        masks.gluteR = new Float32Array(count);
-        masks.pelvisDetail = new Float32Array(count);
-        masks.thighL = new Float32Array(count);
-        masks.thighR = new Float32Array(count);
-        masks.shoulder = new Float32Array(count);
-
-        for (let i = 0; i < count; i++) {
-          const x = basePositions[i * 3];
-          const y = basePositions[i * 3 + 1];
-          const z = basePositions[i * 3 + 2];
-
-          // Dual pectoral Gaussian envelopes (strictly anterior vertices)
-          const frontGate = THREE.MathUtils.smoothstep(z - (lUpperChest.z - 0.025), -0.02, 0.045);
-          if (frontGate > 0.001) {
-            const bL = gaussian2(x - lBustCenterL.x, y - lBustCenterL.y, z - lBustCenterL.z, 0.088, 0.095, 0.11) * frontGate;
-            const bR = gaussian2(x - lBustCenterR.x, y - lBustCenterR.y, z - lBustCenterR.z, 0.088, 0.095, 0.11) * frontGate;
-            masks.bustL[i] = bL;
-            masks.bustR[i] = bR;
-
-            // Smooth anatomical apex relief
-            masks.bustApexL[i] = gaussian2(x - lBustCenterL.x, y - lBustCenterL.y, z - (lBustCenterL.z + 0.03), 0.022, 0.022, 0.045) * frontGate;
-            masks.bustApexR[i] = gaussian2(x - lBustCenterR.x, y - lBustCenterR.y, z - (lBustCenterR.z + 0.03), 0.022, 0.022, 0.045) * frontGate;
-          }
-
-          // Cylindrical waist taper around spine midpoint
-          const dyW = (y - lWaist.y) / (torsoH * 0.24);
-          if (Math.abs(dyW) < 2.2) {
-            masks.waist[i] = Math.exp(-(dyW * dyW)) * THREE.MathUtils.smoothstep(0.24 - Math.abs(x), 0.0, 0.08);
-          }
-
-          // Pelvis / hip lateral & anterior-posterior curve
-          const dyH = (y - lHips.y) / 0.125;
-          if (Math.abs(dyH) < 2.4) {
-            masks.hip[i] = Math.exp(-(dyH * dyH));
-          }
-
-          // Glute dual posterior hemispheres (strictly posterior)
-          const backGate = THREE.MathUtils.smoothstep((lHips.z + 0.015) - z, -0.02, 0.055);
-          if (backGate > 0.001) {
-            masks.gluteL[i] = gaussian2(x - lGluteCenterL.x, y - lGluteCenterL.y, z - lGluteCenterL.z, 0.095, 0.105, 0.11) * backGate;
-            masks.gluteR[i] = gaussian2(x - lGluteCenterR.x, y - lGluteCenterR.y, z - lGluteCenterR.z, 0.095, 0.105, 0.11) * backGate;
-          }
-
-          // Subtle anterior pelvic contour crease mask
-          const pelvFront = THREE.MathUtils.smoothstep(z - (lHips.z - 0.01), -0.01, 0.04);
-          if (pelvFront > 0.001 && Math.abs(y - (lHips.y - 0.06)) < 0.09) {
-            masks.pelvisDetail[i] = gaussian2(x, y - (lHips.y - 0.065), z - (lHips.z + 0.05), 0.055, 0.05, 0.07) * pelvFront;
-          }
-
-          // Thigh circumference envelopes around upper->lower leg segments
-          const segL = pointToSegmentDistSq(x, y, z, lLU.x, lLU.y, lLU.z, lLL.x, lLL.y, lLL.z);
-          if (segL.distSq < 0.032 && segL.t > 0.02 && segL.t < 0.92) {
-            masks.thighL[i] = Math.sin(segL.t * Math.PI) * THREE.MathUtils.smoothstep(0.032 - segL.distSq, 0.0, 0.015);
-          }
-          const segR = pointToSegmentDistSq(x, y, z, lRU.x, lRU.y, lRU.z, lRL.x, lRL.y, lRL.z);
-          if (segR.distSq < 0.032 && segR.t > 0.02 && segR.t < 0.92) {
-            masks.thighR[i] = Math.sin(segR.t * Math.PI) * THREE.MathUtils.smoothstep(0.032 - segR.distSq, 0.0, 0.015);
-          }
-
-          // Shoulder width lateral mask
-          const dyS = (y - lChest.y - 0.12) / 0.11;
-          if (Math.abs(dyS) < 2.2) {
-            masks.shoulder[i] = Math.exp(-(dyS * dyS)) * THREE.MathUtils.smoothstep(Math.abs(x), 0.04, 0.16);
-          }
-        }
-      }
-
-      // Face landmark sculpting masks (apply on head/face meshes or body meshes containing head vertices)
-      const headHeight = lHead.y + 0.06;
-      const headZ = lHead.z + 0.085;
-      masks.eyeL = new Float32Array(count);
-      masks.eyeR = new Float32Array(count);
-      masks.brow = new Float32Array(count);
-      masks.noseBridge = new Float32Array(count);
-      masks.noseTip = new Float32Array(count);
-      masks.lip = new Float32Array(count);
-      masks.cheek = new Float32Array(count);
-      masks.jaw = new Float32Array(count);
-      masks.chin = new Float32Array(count);
-      masks.faceWidth = new Float32Array(count);
-      let hasFaceVerts = false;
-
-      for (let i = 0; i < count; i++) {
-        const x = basePositions[i * 3];
-        const y = basePositions[i * 3 + 1];
-        const z = basePositions[i * 3 + 2];
-        if (Math.abs(y - headHeight) > 0.19 || z < lHead.z - 0.05) continue;
-        hasFaceVerts = true;
-        masks.eyeL[i] = gaussian2(x - 0.036, y - (headHeight + 0.012), z - headZ, 0.025, 0.022, 0.045);
-        masks.eyeR[i] = gaussian2(x + 0.036, y - (headHeight + 0.012), z - headZ, 0.025, 0.022, 0.045);
-        masks.brow[i] = gaussian2(Math.abs(x) - 0.036, y - (headHeight + 0.038), z - headZ, 0.032, 0.016, 0.045);
-        masks.noseBridge[i] = gaussian2(x, y - (headHeight + 0.008), z - (headZ + 0.015), 0.014, 0.028, 0.045);
-        masks.noseTip[i] = gaussian2(x, y - (headHeight - 0.018), z - (headZ + 0.025), 0.014, 0.016, 0.045);
-        masks.lip[i] = gaussian2(x, y - (headHeight - 0.048), z - (headZ + 0.01), 0.028, 0.016, 0.045);
-        masks.cheek[i] = gaussian2(Math.abs(x) - 0.052, y - (headHeight - 0.025), z - (headZ - 0.015), 0.034, 0.028, 0.055);
-        masks.jaw[i] = gaussian2(Math.abs(x) - 0.048, y - (headHeight - 0.068), z - (headZ - 0.03), 0.036, 0.035, 0.065);
-        masks.chin[i] = gaussian2(x, y - (headHeight - 0.092), z - (headZ - 0.01), 0.028, 0.022, 0.055);
-        masks.faceWidth[i] = gaussian2(Math.abs(x) - 0.055, y - (headHeight - 0.01), z - (lHead.z + 0.03), 0.055, 0.085, 0.11);
-      }
-
-      this.morphEntries.push({
-        mesh: obj,
-        basePositions,
-        masks,
-        isBodyMesh,
-        isBodySkin,
-        hasFaceVerts,
-        lWaist,
-        lHips,
-        lLU,
-        lRU,
-        lLL,
-        lRL,
-        lHead
-      });
-    });
-  }
-
-  setFaceControl(key, val) {
-    const def = FACE_SCULPT_DEFS.find((d) => d.key === key);
-    const min = def ? def.min : 0;
-    const max = def ? def.max : 1;
-    this.faceState[key] = THREE.MathUtils.clamp(val, min, max);
-    this.applyFaceState();
-    this.applyAllVertexMorphs();
+  _setMorphOnMesh(mesh, targetName, value) {
+    if (!mesh?.morphTargetDictionary || !mesh?.morphTargetInfluences) return;
+    const idx = mesh.morphTargetDictionary[targetName];
+    if (idx === undefined) return;
+    mesh.morphTargetInfluences[idx] = Number.isFinite(value) ? value : 0;
   }
 
   setBodyControl(key, val) {
-    if (key === 'anatomicalMode') {
-      this.setAnatomicalMode(val);
-      return;
-    }
+    if (key === 'anatomicalMode') { this.setAnatomyMode(val); return; }
     const def = BODY_SCULPT_DEFS.find((d) => d.key === key);
-    const min = def ? def.min : 0;
-    const max = def ? def.max : 1;
-    this.bodyState[key] = THREE.MathUtils.clamp(val, min, max);
-    this.applyBodyState();
+    this.bodyState[key] = def ? THREE.MathUtils.clamp(val, def.min, def.max) : val;
+    this.applyBodyMorphs();
   }
 
-  setAnatomicalMode(mode) {
+  setAnatomyMode(mode) {
     const valid = ['off', 'natural', 'detailed'].includes(mode) ? mode : 'natural';
     this.bodyState.anatomicalMode = valid;
-    const strength = valid === 'detailed' ? 1.0 : valid === 'natural' ? 0.5 : 0.0;
-    this.materials?.update?.({ anatomicalDetail: strength });
-    this.applyAllVertexMorphs();
+    if (valid === 'off') {
+      this.bodyState.nippleProjection = 0.0;
+      this.bodyState.areolaPuffiness = 0.0;
+      this.bodyState.pelvicContour = 0.0;
+      this.materials?.update?.({ anatomyDetail: 0.0 });
+    } else if (valid === 'natural') {
+      this.bodyState.nippleProjection = Math.max(0.45, this.bodyState.nippleProjection || 0.45);
+      this.bodyState.areolaPuffiness = Math.max(0.35, this.bodyState.areolaPuffiness || 0.35);
+      this.bodyState.pelvicContour = Math.max(0.45, this.bodyState.pelvicContour || 0.45);
+      this.materials?.update?.({ anatomyDetail: 0.55 });
+    } else {
+      this.bodyState.nippleProjection = Math.max(0.95, this.bodyState.nippleProjection || 0.95);
+      this.bodyState.areolaPuffiness = Math.max(0.75, this.bodyState.areolaPuffiness || 0.75);
+      this.bodyState.pelvicContour = Math.max(0.95, this.bodyState.pelvicContour || 0.95);
+      this.materials?.update?.({ anatomyDetail: 1.0 });
+    }
+    this.applyBodyMorphs();
   }
 
-  setJiggleDisplacement(bx, by, bz, gx = 0, gy = 0) {
-    const prev = this.jiggleOffset;
-    const delta =
-      Math.abs(bx - prev.bx) +
-      Math.abs(by - prev.by) +
-      Math.abs(bz - prev.bz) +
-      Math.abs(gx - prev.gx) +
-      Math.abs(gy - prev.gy);
-    if (delta < 0.00015) return;
-    prev.bx = bx;
-    prev.by = by;
-    prev.bz = bz;
-    prev.gx = gx;
-    prev.gy = gy;
-    this.applyAllVertexMorphs(false); // Skip normal recompute every sub-frame for mobile smoothness
-    this._notifyMorphListeners(false);
+  applyBodyMorphs() {
+    if (!this.modelScene) return;
+    const b = this.bodyState;
+
+    // Grounded overall height scaling (keeps feet on y = 0)
+    const h = b.bodyHeight ?? 1.0;
+    this.modelScene.scale.setScalar(h);
+    this.modelScene.position.y = this._baseFootOffset * h;
+
+    for (const def of BODY_SCULPT_DEFS) {
+      if (def.key === 'bodyHeight') continue;
+      const raw = b[def.key] ?? def.default;
+      const infl = raw - (def.neutral ?? 0);
+      for (const mesh of this.bodyMeshes) {
+        this._setMorphOnMesh(mesh, def.key, infl);
+      }
+    }
+    // Keep bodyHeight morph clean on GPU too for inspection
+    for (const mesh of this.bodyMeshes) {
+      this._setMorphOnMesh(mesh, 'bodyHeight', h - 1.0);
+    }
+
+    // Fallback bone scaling for imported VRMs without morph targets
+    if (!this.isModularRig && this.vrm) {
+      const chest = this.getBone('chest'), hips = this.getBone('hips'), spine = this.getBone('spine');
+      if (spine) spine.scale.set(1 - (b.waistTaper || 0) * 0.14, 1, 1 - (b.waistTaper || 0) * 0.08);
+      if (chest) chest.scale.set(1 + (b.shoulderWidth || 0) * 0.15, 1, 1 + ((b.bustSize ?? 1) - 1) * 0.12);
+      if (hips) hips.scale.set(1 + (b.hipCurve || 0) * 0.16, 1, 1 + ((b.gluteProjection ?? 1) - 1) * 0.14);
+    }
   }
 
-  applyFaceState() {
-    if (!this.vrm) return;
-    const expr = this.vrm.expressionManager;
-    if (expr) {
-      FACE_EXPRESSION_KEYS.forEach((k) => {
-        try {
-          expr.setValue(k, THREE.MathUtils.clamp(this.faceState[k] ?? 0, 0, 1));
-        } catch {
-          // Expression not present on this VRM
+  setFaceControl(key, val) {
+    const def = [...FACE_SCULPT_DEFS, ...EXPRESSION_DEFS].find((d) => d.key === key);
+    this.faceState[key] = def ? THREE.MathUtils.clamp(val, def.min, def.max) : val;
+    if (key === 'pupilSize') this.materials?.update?.({ pupilSize: this.faceState.pupilSize });
+    this.applyFaceMorphs();
+  }
+
+  applyFaceMorphs() {
+    if (!this.modelScene) return;
+    if (this.isModularRig) {
+      for (const def of [...FACE_SCULPT_DEFS, ...EXPRESSION_DEFS]) {
+        const val = this.faceState[def.key] ?? def.default;
+        for (const mesh of this.faceMeshes) {
+          this._setMorphOnMesh(mesh, def.key, val);
         }
+      }
+    } else if (this.vrm?.expressionManager) {
+      EXPRESSION_DEFS.forEach((d) => {
+        try { this.vrm.expressionManager.setValue(d.key, THREE.MathUtils.clamp(this.faceState[d.key] ?? 0, 0, 1)); } catch {}
       });
-      expr.update();
+      this.vrm.expressionManager.update();
     }
   }
 
-  applyBodyState() {
-    if (!this.vrm) return;
-    const b = this.bodyState;
-
-    // Grounded root height scaling (feet stay planted on y = 0)
-    const hScale = b.height ?? 1.0;
-    this.vrm.scene.scale.setScalar(hScale);
-    this.vrm.scene.position.y = this._baseFootOffset * hScale;
-
-    // Clean head ratio scaling
-    const head = this.getBone('head');
-    if (head) head.scale.setScalar(b.headRatio ?? 1.0);
-
-    // Shoulder bone subtle lateral spread
-    const shDelta = ((b.shoulderWidth ?? 1.0) - 1.0) * 0.45;
-    const chest = this.getBone('chest') || this.getBone('upperChest');
-    if (chest) chest.scale.set(1.0 + shDelta * 0.35, 1.0, 1.0);
-
-    this.applyAllVertexMorphs(true);
-    this._notifyMorphListeners(true);
+  captureThumbnail(renderer, modelId = this.activeModelId) {
+    if (!renderer?.domElement || !modelId) return null;
+    try {
+      const src = renderer.domElement;
+      const thumb = document.createElement('canvas');
+      thumb.width = 96; thumb.height = 128;
+      const ctx = thumb.getContext('2d');
+      const sw = Math.min(src.width, src.height * 0.75);
+      ctx.drawImage(src, (src.width - sw) * 0.5, 0, sw, src.height * 0.85, 0, 0, 96, 128);
+      const url = thumb.toDataURL('image/jpeg', 0.72);
+      this.thumbnails.set(modelId, url);
+      return url;
+    } catch { return null; }
   }
 
-  applyAllVertexMorphs(recomputeNormals = true) {
-    if (!this.morphEntries.length) return;
-    const b = this.bodyState;
-    const f = this.faceState;
-    const jig = this.jiggleOffset;
-
-    const bustAmt = (b.bustSize - 1.0) * 0.056;
-    const bustFull = (b.bustFullness - 0.75) * 0.028;
-    const bustSpace = b.bustSpacing * 0.022;
-    const bustDroop = b.bustSize > 0.6 ? -Math.pow(b.bustSize, 1.4) * 0.011 + 0.011 : 0;
-
-    const waistScale = (b.waistTaper - 1.0) * 0.24;
-    const hipScale = (b.hipCurve - 1.0) * 0.28;
-    const gluteAmt = (b.gluteProjection - 1.0) * 0.058;
-    const gluteLiftAmt = b.gluteLift * 0.028;
-    const thighScale = (b.thighFullness - 1.0) * 0.28;
-    const shoulderX = (b.shoulderWidth - 1.0) * 0.068;
-
-    const anatStrength = b.anatomicalMode === 'detailed' ? 1.0 : b.anatomicalMode === 'natural' ? 0.5 : 0.0;
-    const nipProj = anatStrength * (0.002 + (b.nippleSize ?? 0.45) * 0.0065);
-
-    const eyeSizeD = (f.eyeSize - 1.0) * 0.009;
-    const eyeTiltD = f.eyeTilt * 0.007;
-    const browArchD = f.browArch * 0.010;
-    const noseBridgeD = f.noseBridge * 0.008;
-    const noseTipD = f.noseTip * 0.009;
-    const lipFullD = (f.lipFullness - 1.0) * 0.008;
-    const cheekFullD = (f.cheekFullness - 1.0) * 0.011;
-    const jawTaperD = (f.jawTaper - 1.0) * 0.014;
-    const chinSoftD = f.chinSoftness * 0.008;
-    const faceWidthD = (f.faceWidth - 1.0) * 0.015;
-
-    for (const entry of this.morphEntries) {
-      const pos = entry.mesh.geometry.attributes.position;
-      const arr = pos.array;
-      const base = entry.basePositions;
-      const m = entry.masks;
-      const count = pos.count;
-
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        let x = base[i3];
-        let y = base[i3 + 1];
-        let z = base[i3 + 2];
-
-        if (entry.isBodyMesh) {
-          const bL = m.bustL[i];
-          const bR = m.bustR[i];
-          const bSum = bL + bR;
-          if (bSum > 0.0005) {
-            const sign = bL >= bR ? 1 : -1;
-            const fullnessBoost = bSum * (bustAmt + bustFull);
-            z += fullnessBoost + bSum * jig.bz;
-            x += sign * (bSum * (bustAmt * 0.42 + bustSpace) + bSum * jig.bx);
-            y += bSum * bustDroop + bSum * jig.by;
-          }
-
-          if (nipProj > 0.0001) {
-            const apex = m.bustApexL[i] + m.bustApexR[i];
-            if (apex > 0.001) z += apex * nipProj;
-          }
-
-          const wm = m.waist[i];
-          if (wm > 0.001) {
-            const radial = 1.0 + wm * waistScale;
-            x = entry.lWaist.x + (x - entry.lWaist.x) * radial;
-            z = entry.lWaist.z + (z - entry.lWaist.z) * (1.0 + wm * waistScale * 0.72);
-          }
-
-          const hm = m.hip[i];
-          if (hm > 0.001) {
-            x = entry.lHips.x + (x - entry.lHips.x) * (1.0 + hm * hipScale);
-            z = entry.lHips.z + (z - entry.lHips.z) * (1.0 + hm * hipScale * 0.55);
-          }
-
-          const gSum = m.gluteL[i] + m.gluteR[i];
-          if (gSum > 0.0005) {
-            z -= gSum * (gluteAmt + jig.gx * 0.5);
-            y += gSum * (gluteLiftAmt + jig.gy * 0.4);
-          }
-
-          if (anatStrength > 0.05 && m.pelvisDetail[i] > 0.001) {
-            const centerLine = Math.exp(-((x * 48) ** 2));
-            z -= m.pelvisDetail[i] * centerLine * 0.0032 * anatStrength;
-          }
-
-          const tL = m.thighL[i];
-          if (tL > 0.001) {
-            x = entry.lLU.x + (x - entry.lLU.x) * (1.0 + tL * thighScale);
-            z = entry.lLU.z + (z - entry.lLU.z) * (1.0 + tL * thighScale);
-          }
-          const tR = m.thighR[i];
-          if (tR > 0.001) {
-            x = entry.lRU.x + (x - entry.lRU.x) * (1.0 + tR * thighScale);
-            z = entry.lRU.z + (z - entry.lRU.z) * (1.0 + tR * thighScale);
-          }
-
-          const sm = m.shoulder[i];
-          if (sm > 0.001) {
-            x += Math.sign(x || 1) * sm * shoulderX;
-          }
-        }
-
-        if (entry.hasFaceVerts) {
-          const eL = m.eyeL[i], eR = m.eyeR[i];
-          if (eL > 0.001 || eR > 0.001) {
-            y += (eL + eR) * eyeSizeD * 0.65;
-            z += (eL + eR) * eyeSizeD * 0.35;
-            y += (eL - eR) * eyeTiltD * (x > 0 ? 1 : -1);
-          }
-          const bm = m.brow[i];
-          if (bm > 0.001) y += bm * browArchD;
-          const nb = m.noseBridge[i];
-          if (nb > 0.001) z += nb * noseBridgeD;
-          const nt = m.noseTip[i];
-          if (nt > 0.001) { z += nt * noseTipD; y += nt * noseTipD * 0.25; }
-          const lm = m.lip[i];
-          if (lm > 0.001) { z += lm * lipFullD; y -= lm * lipFullD * 0.12; }
-          const cm = m.cheek[i];
-          if (cm > 0.001) {
-            x += Math.sign(x || 1) * cm * cheekFullD;
-            z += cm * cheekFullD * 0.5;
-          }
-          const jm = m.jaw[i];
-          if (jm > 0.001) x += Math.sign(x || 1) * jm * jawTaperD;
-          const chm = m.chin[i];
-          if (chm > 0.001) { z += chm * chinSoftD * 0.4; y += chm * chinSoftD * 0.5; }
-          const fw = m.faceWidth[i];
-          if (fw > 0.001) x += Math.sign(x || 1) * fw * faceWidthD;
-        }
-
-        arr[i3] = x;
-        arr[i3 + 1] = y;
-        arr[i3 + 2] = z;
-      }
-
-      pos.needsUpdate = true;
-      if (recomputeNormals) {
-        entry.mesh.geometry.computeVertexNormals();
-      }
-    }
-  }
-
-  _notifyMorphListeners(recomputeNormals) {
-    for (const fn of this.morphListeners) {
-      try {
-        fn(this, recomputeNormals);
-      } catch {
-        // Guard listener errors
-      }
-    }
-  }
-
-  getSnapshot() {
-    return {
-      face: { ...this.faceState },
-      body: { ...this.bodyState }
-    };
-  }
-
+  getSnapshot() { return { face: { ...this.faceState }, body: { ...this.bodyState }, hair: this.activeHairId }; }
   restoreSnapshot(snap) {
     if (!snap) return;
     this.faceState = { ...snap.face };
     this.bodyState = { ...snap.body };
-    this.applyFaceState();
-    this.applyBodyState();
-    this.setAnatomicalMode(this.bodyState.anatomicalMode || 'natural');
+    if (snap.hair) this.setHairStyle(snap.hair);
+    this.applyFaceMorphs();
+    this.applyBodyMorphs();
+    this.setAnatomyMode(this.bodyState.anatomicalMode || 'natural');
   }
-
   resetFace() {
-    FACE_SCULPT_DEFS.forEach((d) => { this.faceState[d.key] = d.default; });
-    FACE_EXPRESSION_KEYS.forEach((k) => { if (!(k in this.faceState)) this.faceState[k] = 0.0; });
-    this.applyFaceState();
-    this.applyAllVertexMorphs(true);
+    [...FACE_SCULPT_DEFS, ...EXPRESSION_DEFS].forEach((d) => { this.faceState[d.key] = d.default; });
+    this.applyFaceMorphs();
   }
-
   resetBody() {
     BODY_SCULPT_DEFS.forEach((d) => { this.bodyState[d.key] = d.default; });
     this.bodyState.anatomicalMode = 'natural';
-    this.bodyState.nippleSize = 0.45;
-    this.applyBodyState();
-    this.setAnatomicalMode('natural');
+    this.bodyState.areolaSize = 0.5;
+    this.setAnatomyMode('natural');
   }
 }

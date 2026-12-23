@@ -41,14 +41,13 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Bundle offline VRM characters, 2K PBR textures, and MediaPipe models
+      - name: Synthesize 4K PBR textures, compile modular GLB rig, and bundle VRMs & MediaPipe
         run: |
           mkdir -p src/public/models src/public/textures src/public/mediapipe/wasm
           node tools/generate_pbr_textures.mjs
+          node tools/build_modular_rig.mjs
           curl -fL -o src/public/models/AvatarSample_A.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_A.vrm"
           curl -fL -o src/public/models/AvatarSample_B.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_B.vrm"
-          curl -fL -o src/public/models/AvatarSample_C.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_C.vrm"
-          curl -fL -o src/public/models/VRM1_Twist_Sample.vrm "https://raw.githubusercontent.com/pixiv/three-vrm/dev/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm"
           curl -fL -o src/public/models/AliciaSolid.vrm "https://raw.githubusercontent.com/vrm-c/UniVRM/master/Tests/Models/Alicia_vrm-0.51/AliciaSolid_vrm-0.51.vrm"
           curl -fL -o src/public/mediapipe/holistic_landmarker.task "https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/latest/holistic_landmarker.task"
           curl -fL -o src/public/mediapipe/face_landmarker.task "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task"

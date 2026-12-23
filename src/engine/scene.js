@@ -5,7 +5,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 export const LIGHTING_MOODS = {
   softBeauty: {
     label: 'Soft Beauty Ring',
-    hdri: './textures/studio_hdri_soft.hdr',
+    hdri: './textures/studio_hdri_beauty.hdr',
     bgTop: '#2a2436',
     bgBottom: '#111018',
     exposure: 1.04,
@@ -31,7 +31,7 @@ export const LIGHTING_MOODS = {
   },
   editorialRim: {
     label: 'Editorial Rim',
-    hdri: './textures/studio_hdri_rim.hdr',
+    hdri: './textures/studio_hdri_editorial.hdr',
     bgTop: '#191c25',
     bgBottom: '#07080b',
     exposure: 1.04,
