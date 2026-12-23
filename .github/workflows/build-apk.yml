@@ -56,7 +56,7 @@ jobs:
         run: npm run build
 
       - name: Add Android platform if missing
-                run: |
+        run: |
           [ -d android ] || npx cap add android
 
       - name: Inject Android permissions and largeHeap
