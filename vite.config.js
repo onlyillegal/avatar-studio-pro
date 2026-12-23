@@ -3,8 +3,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   root: 'src',
   base: './',
-  publicDir: '../public',
-  assetsInclude: ['**/*.glb', '**/*.vrm', '**/*.hdr', '**/*.wasm', '**/*.task'],
+  publicDir: 'public',
+  assetsInclude: ['**/*.vrm', '**/*.glb', '**/*.hdr', '**/*.wasm', '**/*.task'],
   build: {
     outDir: '../dist',
     emptyOutDir: true,
@@ -14,7 +14,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           three: ['three'],
-          vrm: ['@pixiv/three-vrm'],
+          vrm: ['@pixiv/three-vrm', '@pixiv/three-vrm-animation'],
           mediapipe: ['@mediapipe/tasks-vision']
         }
       }

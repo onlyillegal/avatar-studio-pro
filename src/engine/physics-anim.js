@@ -1,165 +1,129 @@
+import * as THREE from 'three';
+
 export const POSES = [
-  { id: 'casualHip', label: 'Casual Hip-Shift' },
-  { id: 'runway', label: 'Runway Stance' },
-  { id: 'overShoulder', label: 'Over-Shoulder' },
-  { id: 'seated', label: 'Seated Relaxed' },
-  { id: 'kneeling', label: 'Kneeling Grace' },
-  { id: 'archStretch', label: 'Arch Stretch' },
-  { id: 'glamour', label: 'Glamour Pin-up' },
-  { id: 'handsOnHips', label: 'Hands-on-Hips' },
-  { id: 'aPose', label: 'Studio A-Pose' },
-  { id: 'tPose', label: 'T-Pose' },
-  { id: 'shyWave', label: 'Shy Wave' },
-  { id: 'confident', label: 'Confident Lean' }
+  { id: 'hipShift', label: 'Hip-Shift Casual' }, { id: 'runway', label: 'Runway Stance' },
+  { id: 'overShoulder', label: 'Over-Shoulder' }, { id: 'seated', label: 'Seated Relaxed' },
+  { id: 'kneeling', label: 'Kneeling Grace' }, { id: 'archStretch', label: 'Arch Stretch' },
+  { id: 'glamour', label: 'Glamour Pin-up' }, { id: 'handsOnHips', label: 'Hands-on-Hips' },
+  { id: 'aPose', label: 'Studio A-Pose' }, { id: 'tPose', label: 'T-Pose' },
+  { id: 'shyWave', label: 'Shy Wave' }, { id: 'confident', label: 'Confident Lean' }
 ];
 
 export const ANIMATIONS = [
-  { id: 'idleBreathing', label: 'Idle Breathing' },
-  { id: 'runwayCatwalk', label: 'Runway Catwalk' },
-  { id: 'hipSway', label: 'Hip Sway' },
-  { id: 'playfulTurn', label: 'Playful Turn' },
-  { id: 'danceGroove', label: 'Dance Groove' },
-  { id: 'turntable', label: '360° Turntable' }
+  { id: 'idleBreathing', label: 'Idle Breathing' }, { id: 'runwayCatwalk', label: 'Runway Catwalk' },
+  { id: 'hipSway', label: 'Hip Sway' }, { id: 'playfulTurn', label: 'Playful Turn' },
+  { id: 'danceGroove', label: 'Dance Groove' }, { id: 'turntable', label: '360° Turntable' }
 ];
 
-const POSE_ANGLES = {
-  casualHip: { hipsZ: 0.06, spineZ: -0.05, chestZ: -0.03, headY: 0.14, lShZ: -0.18, rShZ: 0.24, lElX: -0.25, rElX: -0.35, lHipZ: -0.08, rHipZ: 0.04, lKneeX: 0.05, rKneeX: 0.12 },
-  runway: { hipsZ: -0.07, spineZ: 0.06, chestY: -0.16, headY: 0.18, lShZ: -0.28, rShZ: 0.22, lElX: -0.18, rElX: -0.55, lHipX: -0.16, rHipX: 0.12, lKneeX: 0.1, rKneeX: 0.06 },
-  overShoulder: { hipsY: -0.45, spineY: 0.35, chestY: 0.3, headY: 0.52, lShZ: -0.18, rShZ: 0.18, lElX: -0.2, rElX: -0.42 },
-  seated: { hipsY: 0.0, hipsPosY: 0.56, lHipX: -1.35, rHipX: -1.35, lKneeX: 1.42, rKneeX: 1.42, lShZ: -0.18, rShZ: 0.18, lElX: -0.65, rElX: -0.65 },
-  kneeling: { hipsPosY: 0.52, lHipX: -0.55, rHipX: -0.95, lKneeX: 1.85, rKneeX: 1.55, spineX: -0.08, headX: -0.06, lShZ: -0.22, rShZ: 0.22 },
-  archStretch: { spineX: -0.18, chestX: -0.16, headX: -0.12, lShZ: -2.4, rShZ: 2.4, lElX: -0.3, rElX: -0.3 },
-  glamour: { hipsZ: 0.09, spineZ: -0.08, chestY: 0.22, headY: -0.18, headZ: 0.08, lShZ: -0.32, rShZ: 0.48, rElX: -0.85, lElX: -0.2 },
-  handsOnHips: { hipsZ: 0.04, spineZ: -0.04, lShZ: -0.68, rShZ: 0.68, lElX: -1.1, rElX: -1.1, lElZ: 0.42, rElZ: -0.42 },
-  aPose: { lShZ: -0.28, rShZ: 0.28 },
-  tPose: { lShZ: -1.52, rShZ: 1.52 },
-  shyWave: { hipsZ: -0.05, headZ: 0.1, lShZ: -0.16, rShZ: 1.85, rElX: -0.95 },
-  confident: { hipsZ: 0.06, spineX: -0.06, headY: 0.08, lShZ: -0.35, rShZ: 0.22, lElX: -0.6, rElX: -0.2 }
+const POSE_DEFS = {
+  hipShift: { hips: [0, 0, 0.06], spine: [0, 0, -0.05], chest: [0, 0.05, -0.03], head: [0, -0.1, 0.03], lArm: [0, 0, 1.25], rArm: [0, 0, -1.18], lLowArm: [0, 0.25, 0], rLowArm: [0, -0.35, 0] },
+  runway: { hips: [0, -0.08, -0.08], spine: [0.02, 0.12, 0.06], chest: [0, -0.16, 0.02], head: [0, 0.18, 0], lArm: [0, 0, 1.22], rArm: [0, 0, -1.12], lLeg: [-0.16, 0, 0.03], rLeg: [0.14, 0, -0.04] },
+  overShoulder: { hips: [0, -0.5, 0.04], spine: [0, 0.34, 0], chest: [0, 0.28, 0], head: [0, 0.56, 0.05], lArm: [0, 0, 1.25], rArm: [0, 0, -1.25] },
+  seated: { hips: [0, 0, 0], lLeg: [-1.35, 0, 0], rLeg: [-1.35, 0, 0], lKnee: [1.4, 0, 0], rKnee: [1.4, 0, 0], lArm: [0, 0, 1.2], rArm: [0, 0, -1.2] },
+  kneeling: { spine: [-0.08, 0, 0], lLeg: [-0.5, 0, 0], rLeg: [-0.95, 0, 0], lKnee: [1.8, 0, 0], rKnee: [1.5, 0, 0], lArm: [0, 0, 1.18], rArm: [0, 0, -1.18] },
+  archStretch: { spine: [-0.18, 0, 0], chest: [-0.16, 0, 0], head: [-0.12, 0, 0], lArm: [0, 0, -0.8], rArm: [0, 0, 0.8] },
+  glamour: { hips: [0, 0.1, 0.09], spine: [0, -0.1, -0.07], chest: [0, 0.2, 0], head: [0, -0.18, 0.08], lArm: [0, 0, 1.1], rArm: [0, 0, -0.8], rLowArm: [0, -0.9, 0] },
+  handsOnHips: { hips: [0, 0, 0.04], spine: [0, 0, -0.03], lArm: [0, 0.2, 0.72], rArm: [0, -0.2, -0.72], lLowArm: [0, 1.25, 0], rLowArm: [0, -1.25, 0] },
+  aPose: { lArm: [0, 0, 1.15], rArm: [0, 0, -1.15] },
+  tPose: {},
+  shyWave: { hips: [0, 0, -0.05], head: [0, 0, 0.1], lArm: [0, 0, 1.25], rArm: [0, 0, 0.45], rLowArm: [0, -0.95, 0] },
+  confident: { hips: [0, 0, 0.06], spine: [-0.06, 0, -0.04], head: [0, 0.1, 0], lArm: [0, 0, 0.92], rArm: [0, 0, -1.18], lLowArm: [0, 0.8, 0] }
 };
 
 export class PhysicsAnimEngine {
-  constructor(character) {
-    this.character = character;
-    this.poseId = 'casualHip';
-    this.animId = 'idleBreathing';
-    this.physicsIntensity = 0.65;
+  constructor(character, studioScene) {
+    this.character = character; this.studioScene = studioScene;
+    this.poseId = 'hipShift'; this.animId = 'idleBreathing';
+    this.clothPhysics = 0.72; this.hairBounce = 0.68; this.softBodyJiggle = 0.55; this.windBreeze = 0.18;
     this.time = 0;
-
-    this.hairSpring = { x: 0, vx: 0, z: 0, vz: 0 };
-    this.bounceSpring = { y: 0, vy: 0 };
+    this.jiggle = { chestY: 0, chestVy: 0, chestX: 0, chestVx: 0 };
+    this.activeSituationClip = null; this.situationTime = 0;
   }
 
-  setPose(poseId) {
-    this.poseId = poseId;
-  }
+  setPose(id) { this.poseId = id; this.activeSituationClip = null; }
+  setAnimation(id) { this.animId = id; this.activeSituationClip = null; }
+  playSituationClip(clip) { this.activeSituationClip = clip; this.situationTime = 0; }
+  stopSituationClip() { this.activeSituationClip = null; }
 
-  setAnimation(animId) {
-    this.animId = animId;
-  }
-
-  setPhysicsIntensity(val) {
-    this.physicsIntensity = Math.max(0, Math.min(1, val));
+  lerpBoneEuler(bone, target, rate, dt) {
+    if (!bone) return;
+    const t = 1 - Math.exp(-dt * rate);
+    bone.rotation.x += ((target[0] || 0) - bone.rotation.x) * t;
+    bone.rotation.y += ((target[1] || 0) - bone.rotation.y) * t;
+    bone.rotation.z += ((target[2] || 0) - bone.rotation.z) * t;
   }
 
   update(dt) {
-    this.time += dt;
-    const t = this.time;
-    const b = this.character.bones;
-    if (!b.hips) return;
+    const vrm = this.character.vrm; if (!vrm) return;
+    this.time += dt; const t = this.time;
+    const spinVel = THREE.MathUtils.clamp(this.studioScene?.angularVelocity || 0, -6, 6);
 
-    const p = POSE_ANGLES[this.poseId] || POSE_ANGLES.casualHip;
-    const lerp = (curr, target, rate = 8) => curr + (target - curr) * (1 - Math.exp(-dt * rate));
+    if (this.activeSituationClip && this.activeSituationClip.frames?.length) {
+      const clip = this.activeSituationClip;
+      this.situationTime = (this.situationTime + dt) % Math.max(0.1, clip.duration || 1);
+      const idx = Math.min(clip.frames.length - 1, Math.floor(this.situationTime * (clip.fps || 30)));
+      this.applyMocapFrame(clip.frames[idx], dt);
+    } else {
+      const p = POSE_DEFS[this.poseId] || POSE_DEFS.hipShift;
+      let animHipZ = 0, animSpineX = 0, animWalk = 0, rootY = 0;
+      if (this.animId === 'idleBreathing') animSpineX = Math.sin(t * 1.9) * 0.025;
+      else if (this.animId === 'runwayCatwalk') { animWalk = Math.sin(t * 3.8) * 0.34; animHipZ = Math.sin(t * 3.8) * 0.08; animSpineX = Math.sin(t * 7.6) * 0.02; }
+      else if (this.animId === 'hipSway') { animHipZ = Math.sin(t * 2.5) * 0.12; animSpineX = Math.sin(t * 2.5) * 0.03; }
+      else if (this.animId === 'playfulTurn') { rootY = Math.sin(t * 1.35) * 0.65; animHipZ = Math.sin(t * 2.7) * 0.06; }
+      else if (this.animId === 'danceGroove') { animHipZ = Math.sin(t * 2.8) * 0.11; animSpineX = Math.sin(t * 5.6) * 0.05; rootY = Math.sin(t * 1.4) * 0.25; }
+      else if (this.animId === 'turntable') rootY = (t * 0.72) % (Math.PI * 2);
 
-    let animHipsY = 0;
-    let animHipsPosY = 0;
-    let animHipsZ = 0;
-    let animSpineX = 0;
-    let animRootY = 0;
-    let animLegWalk = 0;
+      const b = (n) => this.character.getBone(n);
+      this.lerpBoneEuler(b('hips'), [p.hips?.[0] || 0, p.hips?.[1] || 0, (p.hips?.[2] || 0) + animHipZ], 8, dt);
+      this.lerpBoneEuler(b('spine'), [(p.spine?.[0] || 0) + animSpineX, p.spine?.[1] || 0, (p.spine?.[2] || 0) - animHipZ * 0.55], 8, dt);
+      this.lerpBoneEuler(b('chest'), p.chest || [0, 0, 0], 8, dt);
+      this.lerpBoneEuler(b('head'), p.head || [0, 0, 0], 8, dt);
+      this.lerpBoneEuler(b('leftUpperArm'), p.lArm || [0, 0, 1.15], 8, dt);
+      this.lerpBoneEuler(b('rightUpperArm'), p.rArm || [0, 0, -1.15], 8, dt);
+      this.lerpBoneEuler(b('leftLowerArm'), p.lLowArm || [0, 0.15, 0], 8, dt);
+      this.lerpBoneEuler(b('rightLowerArm'), p.rLowArm || [0, -0.15, 0], 8, dt);
+      this.lerpBoneEuler(b('leftUpperLeg'), [(p.lLeg?.[0] || 0) + animWalk, 0, p.lLeg?.[2] || 0], 8, dt);
+      this.lerpBoneEuler(b('rightUpperLeg'), [(p.rLeg?.[0] || 0) - animWalk, 0, p.rLeg?.[2] || 0], 8, dt);
+      this.lerpBoneEuler(b('leftLowerLeg'), p.lKnee || [0, 0, 0], 8, dt);
+      this.lerpBoneEuler(b('rightLowerLeg'), p.rKnee || [0, 0, 0], 8, dt);
 
-    switch (this.animId) {
-      case 'idleBreathing':
-        animSpineX = Math.sin(t * 1.9) * 0.025;
-        animHipsPosY = Math.sin(t * 1.9) * 0.008;
-        break;
-      case 'runwayCatwalk':
-        animLegWalk = Math.sin(t * 3.8) * 0.34;
-        animHipsZ = Math.sin(t * 3.8) * 0.085;
-        animHipsPosY = Math.abs(Math.sin(t * 3.8)) * 0.022;
-        animSpineX = Math.sin(t * 7.6) * 0.02;
-        break;
-      case 'hipSway':
-        animHipsZ = Math.sin(t * 2.4) * 0.11;
-        animHipsY = Math.sin(t * 1.2) * 0.16;
-        animSpineX = Math.sin(t * 2.4) * 0.03;
-        break;
-      case 'playfulTurn':
-        animRootY = Math.sin(t * 1.35) * 0.65;
-        animHipsZ = Math.sin(t * 2.7) * 0.06;
-        break;
-      case 'danceGroove':
-        animHipsPosY = Math.abs(Math.sin(t * 5.2)) * 0.035;
-        animHipsZ = Math.sin(t * 2.6) * 0.1;
-        animSpineX = Math.sin(t * 5.2) * 0.055;
-        animRootY = Math.sin(t * 1.3) * 0.25;
-        break;
-      case 'turntable':
-        animRootY = (t * 0.68) % (Math.PI * 2);
-        break;
-      default:
-        break;
+      if (this.animId === 'turntable') this.character.root.rotation.y = rootY;
+      else this.character.root.rotation.y += (rootY - this.character.root.rotation.y) * (1 - Math.exp(-dt * 6));
+
+      const k = 36, c = 6.2;
+      this.jiggle.chestVy += (((animSpineX * 2.2 + Math.abs(animWalk) * 0.4) * this.softBodyJiggle - this.jiggle.chestY) * k - this.jiggle.chestVy * c) * dt;
+      this.jiggle.chestY = THREE.MathUtils.clamp(this.jiggle.chestY + this.jiggle.chestVy * dt, -0.12, 0.12);
+      this.jiggle.chestVx += (((spinVel * 0.14 + animHipZ * 1.6) * this.softBodyJiggle - this.jiggle.chestX) * k - this.jiggle.chestVx * c) * dt;
+      this.jiggle.chestX = THREE.MathUtils.clamp(this.jiggle.chestX + this.jiggle.chestVx * dt, -0.12, 0.12);
+      const upperChest = b('upperChest') || b('chest');
+      if (upperChest && this.softBodyJiggle > 0.01) {
+        upperChest.rotation.x += this.jiggle.chestY * 0.4;
+        upperChest.rotation.z += this.jiggle.chestX * 0.28;
+      }
     }
 
-    const baseHeight = p.hipsPosY !== undefined ? p.hipsPosY : 0.94;
-    b.hips.position.y = lerp(b.hips.position.y, baseHeight + animHipsPosY);
-    b.hips.rotation.y = lerp(b.hips.rotation.y, (p.hipsY || 0) + animHipsY);
-    b.hips.rotation.z = lerp(b.hips.rotation.z, (p.hipsZ || 0) + animHipsZ);
+    if (vrm.springBoneManager) {
+      const windX = Math.sin(t * 1.7) * 0.35 * this.windBreeze + spinVel * 0.22 * this.clothPhysics;
+      const windZ = Math.cos(t * 1.3) * 0.25 * this.windBreeze + Math.abs(spinVel) * 0.16 * this.clothPhysics;
+      vrm.springBoneManager.joints.forEach((joint) => {
+        if (joint.settings) {
+          joint.settings.gravityDir.set(windX, -1.0, windZ).normalize();
+          const isHair = /hair|bang|tail|ribbon/i.test(joint.bone?.name || '');
+          joint.settings.gravityPower = 0.25 + (isHair ? this.hairBounce : this.clothPhysics) * 0.9;
+        }
+      });
+    }
+    vrm.update(dt);
+  }
 
-    b.spine.rotation.x = lerp(b.spine.rotation.x, (p.spineX || 0) + animSpineX);
-    b.spine.rotation.y = lerp(b.spine.rotation.y, p.spineY || 0);
-    b.spine.rotation.z = lerp(b.spine.rotation.z, (p.spineZ || 0) - animHipsZ * 0.6);
-
-    b.chest.rotation.x = lerp(b.chest.rotation.x, p.chestX || 0);
-    b.chest.rotation.y = lerp(b.chest.rotation.y, p.chestY || 0);
-    b.chest.rotation.z = lerp(b.chest.rotation.z, p.chestZ || 0);
-
-    b.head.rotation.x = lerp(b.head.rotation.x, p.headX || 0);
-    b.head.rotation.y = lerp(b.head.rotation.y, p.headY || 0);
-    b.head.rotation.z = lerp(b.head.rotation.z, p.headZ || 0);
-
-    b.leftShoulder.rotation.z = lerp(b.leftShoulder.rotation.z, p.lShZ || -0.22);
-    b.rightShoulder.rotation.z = lerp(b.rightShoulder.rotation.z, p.rShZ || 0.22);
-    b.leftElbow.rotation.x = lerp(b.leftElbow.rotation.x, p.lElX || -0.18);
-    b.rightElbow.rotation.x = lerp(b.rightElbow.rotation.x, p.rElX || -0.18);
-    b.leftElbow.rotation.z = lerp(b.leftElbow.rotation.z, p.lElZ || 0);
-    b.rightElbow.rotation.z = lerp(b.rightElbow.rotation.z, p.rElZ || 0);
-
-    b.leftHip.rotation.x = lerp(b.leftHip.rotation.x, (p.lHipX || 0) + animLegWalk);
-    b.rightHip.rotation.x = lerp(b.rightHip.rotation.x, (p.rHipX || 0) - animLegWalk);
-    b.leftHip.rotation.z = lerp(b.leftHip.rotation.z, p.lHipZ || 0);
-    b.rightHip.rotation.z = lerp(b.rightHip.rotation.z, p.rHipZ || 0);
-    b.leftKnee.rotation.x = lerp(b.leftKnee.rotation.x, p.lKneeX || 0);
-    b.rightKnee.rotation.x = lerp(b.rightKnee.rotation.x, p.rKneeX || 0);
-
-    this.character.root.rotation.y = this.animId === 'turntable'
-      ? animRootY
-      : lerp(this.character.root.rotation.y, animRootY, 6);
-
-    const stiffness = 28;
-    const damping = 5.5;
-    const driveZ = (-animHipsZ * 1.4 - animLegWalk * 0.25) * this.physicsIntensity;
-    const driveX = (animSpineX * 1.8) * this.physicsIntensity;
-
-    const ax = (driveX - this.hairSpring.x) * stiffness - this.hairSpring.vx * damping;
-    const az = (driveZ - this.hairSpring.z) * stiffness - this.hairSpring.vz * damping;
-    this.hairSpring.vx += ax * dt;
-    this.hairSpring.vz += az * dt;
-    this.hairSpring.x += this.hairSpring.vx * dt;
-    this.hairSpring.z += this.hairSpring.vz * dt;
-
-    if (this.character.hairGroup) {
-      this.character.hairGroup.rotation.x = this.hairSpring.x;
-      this.character.hairGroup.rotation.z = this.hairSpring.z;
+  applyMocapFrame(frame, dt) {
+    if (!frame) return;
+    const b = (n) => this.character.getBone(n);
+    if (frame.bones) Object.entries(frame.bones).forEach(([k, e]) => this.lerpBoneEuler(b(k), e, 14, dt));
+    if (frame.expressions && this.character.vrm?.expressionManager) {
+      const expr = this.character.vrm.expressionManager;
+      Object.entries(frame.expressions).forEach(([k, v]) => { try { expr.setValue(k, v); } catch {} });
+      expr.update();
     }
   }
 }
