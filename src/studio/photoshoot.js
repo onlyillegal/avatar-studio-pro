@@ -11,6 +11,7 @@ export class PhotoshootStudio {
 
   setAspectGuide(aspect) {
     this.aspect = aspect;
+    if (!this.guideEl || !this.labelEl) return;
     if (aspect === 'none') {
       this.guideEl.classList.add('hidden');
       return;
@@ -45,21 +46,25 @@ export class PhotoshootStudio {
     const r = this.studioScene.renderer;
     const prevPR = r.getPixelRatio();
     const prevOffset = this.studioScene.drawerFraction;
+    const gl = r.getContext();
+    const maxTex = gl ? Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096) : 4096;
+    const maxPR = Math.max(1, Math.min(3, maxTex / Math.max(window.innerWidth, window.innerHeight)));
 
     this.studioScene.setDrawerFraction(0);
     this.studioScene.currentDrawerFraction = 0;
     this.studioScene.applyViewOffset();
 
-    r.setPixelRatio(3);
+    r.setPixelRatio(maxPR);
     r.render(this.studioScene.scene, this.studioScene.camera);
     const dataUrl = r.domElement.toDataURL('image/png');
 
     r.setPixelRatio(prevPR);
     this.studioScene.setDrawerFraction(prevOffset);
+    this.studioScene.currentDrawerFraction = prevOffset;
     this.studioScene.applyViewOffset();
     r.render(this.studioScene.scene, this.studioScene.camera);
 
-    const fileName = `AvatarStudio_${Date.now()}.png`;
+    const fileName = `AvatarStudio_4K_${Date.now()}.png`;
     if (Capacitor.isNativePlatform()) {
       const base64 = dataUrl.split(',')[1];
       await Filesystem.writeFile({
@@ -74,6 +79,6 @@ export class PhotoshootStudio {
     a.href = dataUrl;
     a.download = fileName;
     a.click();
-    return `Downloaded ${fileName}`;
+    return `Captured ${fileName}`;
   }
 }

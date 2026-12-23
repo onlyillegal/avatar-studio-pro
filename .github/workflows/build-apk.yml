@@ -41,25 +41,28 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Bundle offline VRM characters and MediaPipe models
+      - name: Bundle offline VRM characters, 2K PBR textures, and MediaPipe models
         run: |
-          mkdir -p src/public/models src/public/mediapipe/wasm
+          mkdir -p src/public/models src/public/textures src/public/mediapipe/wasm
+          node tools/generate_pbr_textures.mjs
           curl -fL -o src/public/models/AvatarSample_A.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_A.vrm"
           curl -fL -o src/public/models/AvatarSample_B.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_B.vrm"
+          curl -fL -o src/public/models/AvatarSample_C.vrm "https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_C.vrm"
           curl -fL -o src/public/models/VRM1_Twist_Sample.vrm "https://raw.githubusercontent.com/pixiv/three-vrm/dev/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm"
+          curl -fL -o src/public/models/AliciaSolid.vrm "https://raw.githubusercontent.com/vrm-c/UniVRM/master/Tests/Models/Alicia_vrm-0.51/AliciaSolid_vrm-0.51.vrm"
           curl -fL -o src/public/mediapipe/holistic_landmarker.task "https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/latest/holistic_landmarker.task"
           curl -fL -o src/public/mediapipe/face_landmarker.task "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task"
           cp -r node_modules/@mediapipe/tasks-vision/wasm/* src/public/mediapipe/wasm/
-          ls -lh src/public/models src/public/mediapipe src/public/mediapipe/wasm
-          
+          ls -lh src/public/models src/public/textures src/public/mediapipe src/public/mediapipe/wasm
+
       - name: Build web assets
-        run: npm run build
+        run: npx vite build
 
       - name: Add Android platform if missing
         run: |
           [ -d android ] || npx cap add android
 
-      - name: Inject Android permissions and largeHeap
+      - name: Inject Android permissions, largeHeap, hardwareAccelerated, and noCompress
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
@@ -84,7 +87,21 @@ jobs:
               if (!xml.includes('android:largeHeap=\"true\"')) {
                 xml = xml.replace('<application', '<application android:largeHeap=\"true\"');
               }
+              if (!xml.includes('android:hardwareAccelerated=\"true\"')) {
+                xml = xml.replace('<application', '<application android:hardwareAccelerated=\"true\"');
+              }
               fs.writeFileSync('$MANIFEST', xml, 'utf8');
+            "
+          fi
+          GRADLE="android/app/build.gradle"
+          if [ -f "$GRADLE" ]; then
+            node -e "
+              const fs = require('fs');
+              let g = fs.readFileSync('$GRADLE', 'utf8');
+              if (!g.includes('noCompress')) {
+                g = g.replace(/android\s*\{/, \"android {\n    aaptOptions {\n        noCompress 'vrm', 'glb', 'task', 'wasm', 'hdr'\n    }\");
+                fs.writeFileSync('$GRADLE', g, 'utf8');
+              }
             "
           fi
 

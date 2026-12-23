@@ -1,0 +1,8 @@
+node_modules/
+dist/
+android/
+src/public/models/
+src/public/textures/
+src/public/mediapipe/
+*.log
+.DS_Store

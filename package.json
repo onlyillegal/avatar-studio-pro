@@ -6,7 +6,8 @@
   "description": "Offline-capable Android 3D virtual influencer & character studio powered by Three.js, @pixiv/three-vrm, Capacitor 7, MediaPipe Holistic Vision, and WebCodecs MP4 export.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "generate:textures": "node tools/generate_pbr_textures.mjs",
+    "build": "node tools/generate_pbr_textures.mjs && vite build",
     "preview": "vite preview",
     "cap:sync": "npx cap sync android"
   },

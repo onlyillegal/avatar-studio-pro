@@ -15,6 +15,7 @@ export function createStepperRow({
   min = 0,
   max = 1,
   step = 0.05,
+  format,
   onChange
 }) {
   let current = value;
@@ -67,13 +68,13 @@ export function createStepperRow({
   row.append(minusBtn, center, plusBtn);
 
   const render = () => {
-    const pct = ((current - min) / (max - min)) * 100;
+    const pct = ((current - min) / Math.max(1e-6, max - min)) * 100;
     fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-    valEl.textContent = current.toFixed(2);
+    valEl.textContent = format ? format(current) : current.toFixed(2);
   };
 
   const applyDelta = (delta, haptic = true) => {
-    const next = Math.max(min, Math.min(max, Math.round((current + delta) * 100) / 100));
+    const next = Math.max(min, Math.min(max, Math.round((current + delta) * 1000) / 1000));
     if (next === current) return;
     current = next;
     render();
@@ -113,6 +114,10 @@ export function createStepperRow({
   });
 
   render();
+  row.setValue = (v) => {
+    current = Math.max(min, Math.min(max, v));
+    render();
+  };
   return row;
 }
 
@@ -127,6 +132,67 @@ export function createColorRow(label, value, onChange) {
   input.addEventListener('input', (e) => onChange(e.target.value));
   row.append(span, input);
   return row;
+}
+
+export function createSwatchRow(label, swatches, activeHex, onSelect) {
+  const wrap = document.createElement('div');
+  wrap.className = 'swatch-block';
+  if (label) {
+    const lbl = document.createElement('div');
+    lbl.className = 'swatch-label';
+    lbl.textContent = label;
+    wrap.appendChild(lbl);
+  }
+  const grid = document.createElement('div');
+  grid.className = 'swatch-grid';
+  const activeLower = (activeHex || '').toLowerCase();
+
+  swatches.forEach((sw) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'swatch-btn';
+    btn.title = sw.label || sw.hex;
+    btn.setAttribute('aria-label', sw.label || sw.hex);
+    btn.style.background = sw.hex;
+    if (sw.hex.toLowerCase() === activeLower) btn.classList.add('active');
+    btn.addEventListener('click', () => {
+      grid.querySelectorAll('.swatch-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      lightHaptic();
+      onSelect(sw.hex, sw);
+    });
+    grid.appendChild(btn);
+  });
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+export function createCharacterCardGrid(characters, activeId, thumbnails, onSelect) {
+  const grid = document.createElement('div');
+  grid.className = 'char-grid';
+  characters.forEach((ch) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `char-card ${activeId === ch.id ? 'active' : ''}`;
+    const thumbUrl = thumbnails?.get?.(ch.id);
+    const thumb = document.createElement('div');
+    thumb.className = 'char-thumb';
+    if (thumbUrl) {
+      thumb.style.backgroundImage = `url(${thumbUrl})`;
+    } else {
+      thumb.textContent = (ch.label || 'A').slice(0, 1);
+    }
+    const name = document.createElement('span');
+    name.className = 'char-name';
+    name.textContent = ch.label;
+    card.append(thumb, name);
+    card.addEventListener('click', () => {
+      lightHaptic();
+      onSelect(ch);
+    });
+    grid.appendChild(card);
+  });
+  return grid;
 }
 
 export function createSegmented(options, activeValue, onSelect) {
