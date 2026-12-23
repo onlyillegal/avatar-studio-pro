@@ -19,7 +19,7 @@ import {
   FABRIC_FINISHES,
   WARDROBE_CATEGORIES
 } from './engine/wardrobe.js';
-import { PhysicsAnimEngine, POSES, ANIMATIONS } from './engine/physics-anim.js';
+import { PhysicsAnimEngine, POSES, ANIMATIONS, CUSTOM_POSE_BONES } from './engine/physics-anim.js';
 import {
   createStepperRow,
   createColorRow,
@@ -39,7 +39,8 @@ const character = new CharacterRig(materials);
 studioScene.scene.add(character.root);
 
 const wardrobe = new WardrobeSystem(character);
-const physicsAnim = new PhysicsAnimEngine(character, studioScene);
+const physicsAnim = new PhysicsAnimEngine(character, studioScene, wardrobe);
+physicsAnim.setWardrobe(wardrobe);
 const imageTo3D = new ImageTo3DStudio(character, materials);
 const photoshoot = new PhotoshootStudio(studioScene);
 const videoMocap = new VideoMocapStudio(studioScene, character, physicsAnim);
@@ -337,8 +338,18 @@ function renderTab(rawTab) {
       }));
     });
   } else if (tab === 'skin') {
-    sheetTitle.textContent = '4K PBR Skin, Eyes & Makeup';
+    sheetTitle.textContent = 'PBR Skin, Style & Eyes';
     studioScene.focusPreset('face');
+
+    addSectionLabel('Rendering Style Blend');
+    sheetContent.appendChild(createStepperRow({
+      label: 'Realistic ↔ Anime Hybrid',
+      value: materials.state.styleBlend ?? 0.0,
+      defaultValue: 0.0,
+      min: 0.0, max: 1.0, step: 0.05,
+      format: (v) => (v <= 0.02 ? 'Realistic' : v >= 0.98 ? 'Anime' : `${Math.round(v * 100)}% Hybrid`),
+      onChange: (v) => materials.update({ styleBlend: v })
+    }));
 
     addSectionLabel('Skin Tone Swatches (16)');
     sheetContent.appendChild(createSwatchRow('', SKIN_TONE_SWATCHES, materials.state.skinTone, (hex) => {
@@ -349,11 +360,11 @@ function renderTab(rawTab) {
       materials.update({ skinTone: hex, skinTintStrength: 0.78 });
     }));
     sheetContent.appendChild(createStepperRow({
-      label: 'Tone Blend Strength', value: materials.state.skinTintStrength, defaultValue: 0.72, format: pctFmt,
+      label: 'Tone Blend Strength', value: materials.state.skinTintStrength, defaultValue: 0.45, format: pctFmt,
       onChange: (v) => materials.update({ skinTintStrength: v })
     }));
     sheetContent.appendChild(createStepperRow({
-      label: 'Subsurface Glow (SSS)', value: materials.state.subsurfaceGlow, defaultValue: 0.55, format: pctFmt,
+      label: 'Subsurface Glow (SSS)', value: materials.state.subsurfaceGlow, defaultValue: 0.38, format: pctFmt,
       onChange: (v) => materials.update({ subsurfaceGlow: v })
     }));
     sheetContent.appendChild(createStepperRow({
@@ -361,20 +372,29 @@ function renderTab(rawTab) {
       onChange: (v) => materials.update({ skinDew: v })
     }));
 
-    addSectionLabel('2K Makeup Overlays');
-    sheetContent.appendChild(createStepperRow({ label: 'Cheek Blush', value: materials.state.cheekBlush, defaultValue: 0.30, format: pctFmt, onChange: (v) => materials.update({ cheekBlush: v }) }));
-    sheetContent.appendChild(createStepperRow({ label: 'Eyeshadow', value: materials.state.eyeshadow, defaultValue: 0.28, format: pctFmt, onChange: (v) => materials.update({ eyeshadow: v }) }));
-    sheetContent.appendChild(createStepperRow({ label: 'Eyeliner & Lash', value: materials.state.eyeMakeup, defaultValue: 0.50, format: pctFmt, onChange: (v) => materials.update({ eyeMakeup: v, eyeliner: v }) }));
-    sheetContent.appendChild(createStepperRow({ label: 'Lip Gloss', value: materials.state.lipGloss, defaultValue: 0.65, format: pctFmt, onChange: (v) => materials.update({ lipGloss: v }) }));
+    if (!character.isModularRig) {
+      addSectionLabel('2K Makeup Overlays (VRM)');
+      sheetContent.appendChild(createStepperRow({ label: 'Cheek Blush', value: materials.state.cheekBlush, defaultValue: 0.30, format: pctFmt, onChange: (v) => materials.update({ cheekBlush: v }) }));
+      sheetContent.appendChild(createStepperRow({ label: 'Eyeshadow', value: materials.state.eyeshadow, defaultValue: 0.28, format: pctFmt, onChange: (v) => materials.update({ eyeshadow: v }) }));
+      sheetContent.appendChild(createStepperRow({ label: 'Eyeliner & Lash', value: materials.state.eyeMakeup, defaultValue: 0.50, format: pctFmt, onChange: (v) => materials.update({ eyeMakeup: v, eyeliner: v }) }));
+      sheetContent.appendChild(createStepperRow({ label: 'Lip Gloss', value: materials.state.lipGloss, defaultValue: 0.65, format: pctFmt, onChange: (v) => materials.update({ lipGloss: v }) }));
+    }
 
-    addSectionLabel('Photorealistic 2K Eyes');
+    addSectionLabel('Eyes & Iris');
     sheetContent.appendChild(createSwatchRow('Iris Primary Color', IRIS_COLOR_SWATCHES, materials.state.irisTint, (hex) => materials.update({ irisTint: hex })));
     sheetContent.appendChild(createColorRow('Iris Primary Custom', materials.state.irisTint, (hex) => materials.update({ irisTint: hex })));
     sheetContent.appendChild(createColorRow('Iris Gradient Color', materials.state.irisGradient, (hex) => materials.update({ irisGradient: hex })));
     sheetContent.appendChild(createStepperRow({ label: 'Limbal Ring Intensity', value: materials.state.limbalRing, defaultValue: 0.65, format: pctFmt, onChange: (v) => materials.update({ limbalRing: v }) }));
     sheetContent.appendChild(createStepperRow({ label: 'Pupil Size', value: materials.state.pupilSize, defaultValue: 0.50, format: pctFmt, onChange: (v) => { materials.update({ pupilSize: v }); character.setFaceControl('pupilSize', v); } }));
   } else if (tab === 'wardrobe') {
-    sheetTitle.textContent = 'Rigged Closet (24) & 3-Zone Dye';
+    const availCats = character.isModularRig ? wardrobe.getAvailableCategories() : WARDROBE_CATEGORIES;
+    const totalLoaded = character.isModularRig ? wardrobe.getAvailableCatalog().length : 0;
+    if (character.isModularRig && availCats.length && !availCats.some((c) => c.id === activeClosetCat)) {
+      activeClosetCat = availCats[0].id;
+    }
+    sheetTitle.textContent = character.isModularRig
+      ? `Fitted Closet (${totalLoaded}) & Dye`
+      : 'Native VRM Closet & Dye';
     studioScene.resetCamera();
 
     const stripHeader = document.createElement('button');
@@ -384,36 +404,46 @@ function renderTab(rawTab) {
     stripHeader.addEventListener('click', () => { wardrobe.stripToBaseBody(); showToast('Stripped to Nude Base Body'); renderTab('wardrobe'); });
     sheetHeaderActions.appendChild(stripHeader);
 
-    sheetSubtabs.classList.remove('hidden');
-    WARDROBE_CATEGORIES.forEach((cat) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `subtab-btn ${activeClosetCat === cat.id ? 'active' : ''}`;
-      btn.textContent = cat.label;
-      btn.addEventListener('click', () => { activeClosetCat = cat.id; renderTab('wardrobe'); });
-      sheetSubtabs.appendChild(btn);
-    });
+    if (availCats.length) {
+      sheetSubtabs.classList.remove('hidden');
+      availCats.forEach((cat) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `subtab-btn ${activeClosetCat === cat.id ? 'active' : ''}`;
+        btn.textContent = cat.label;
+        btn.addEventListener('click', () => { activeClosetCat = cat.id; renderTab('wardrobe'); });
+        sheetSubtabs.appendChild(btn);
+      });
+    }
 
     const stripHero = document.createElement('button');
     stripHero.type = 'button';
     stripHero.className = 'strip-hero-btn';
     stripHero.textContent = 'Strip All / Nude Base Body';
-    stripHero.addEventListener('click', () => { wardrobe.stripToBaseBody(); showToast('All 24 garments hidden'); renderTab('wardrobe'); });
+    stripHero.addEventListener('click', () => { wardrobe.stripToBaseBody(); showToast('All garments hidden'); renderTab('wardrobe'); });
     sheetContent.appendChild(stripHero);
 
     if (character.isModularRig) {
-      addSectionLabel('Rigged Garment Meshes (Morph-Synced)');
-      const gGrid = document.createElement('div');
-      gGrid.className = 'chip-grid';
-      wardrobe.getCatalogByCategory(activeClosetCat).forEach((item) => {
-        const isOn = wardrobe.isGarmentEquipped(item.id);
-        gGrid.appendChild(makeActionBtn(`${isOn ? '✓ ' : ''}${item.label}`, () => {
-          const added = wardrobe.toggleGarment(item.id);
-          showToast(added ? `Equipped ${item.label}` : `Removed ${item.label}`);
-          renderTab('wardrobe');
-        }, isOn));
-      });
-      sheetContent.appendChild(gGrid);
+      const items = wardrobe.getCatalogByCategory(activeClosetCat);
+      addSectionLabel(items.length ? 'CC0 Fitted Garments (Morph-Synced)' : 'No Garments Loaded');
+      if (items.length) {
+        const gGrid = document.createElement('div');
+        gGrid.className = 'chip-grid';
+        items.forEach((item) => {
+          const isOn = wardrobe.isGarmentEquipped(item.id);
+          gGrid.appendChild(makeActionBtn(`${isOn ? '✓ ' : ''}${item.label}`, () => {
+            const added = wardrobe.toggleGarment(item.id);
+            showToast(added ? `Equipped ${item.label}` : `Removed ${item.label}`);
+            renderTab('wardrobe');
+          }, isOn));
+        });
+        sheetContent.appendChild(gGrid);
+      } else {
+        const empty = document.createElement('div');
+        empty.className = 'empty-hint';
+        empty.textContent = 'No fitted Garment_* meshes found in this model.';
+        sheetContent.appendChild(empty);
+      }
     } else {
       addSectionLabel('Native VRM Outfit Layers');
       const layers = wardrobe.getDetectedLayers();
@@ -449,7 +479,7 @@ function renderTab(rawTab) {
       onChange: (v) => wardrobe.updateDye({ opacity: v })
     }));
   } else if (tab === 'poses') {
-    sheetTitle.textContent = 'Physics, Poses & 543-Pt Mocap';
+    sheetTitle.textContent = 'Physics, Poses & Custom Editor';
     studioScene.resetCamera();
 
     const settleBtn = document.createElement('button');
@@ -459,7 +489,64 @@ function renderTab(rawTab) {
     settleBtn.addEventListener('click', () => { physicsAnim.settlePhysics(); showToast('Physics settled'); });
     sheetHeaderActions.appendChild(settleBtn);
 
-    addSectionLabel('Spring-Bone & Soft-Body Physics');
+    addSectionLabel('Pose Mode');
+    sheetContent.appendChild(createSegmented(
+      [
+        { label: 'Presets & Loops', value: false },
+        { label: 'Custom Pose', value: true }
+      ],
+      Boolean(physicsAnim.customPoseMode),
+      (isCustom) => { physicsAnim.setCustomPoseMode(isCustom); renderTab('poses'); }
+    ));
+
+    if (physicsAnim.customPoseMode) {
+      addSectionLabel('Interactive Custom Pose Editor');
+      const sel = document.createElement('select');
+      sel.className = 'pose-select';
+      CUSTOM_POSE_BONES.forEach((b) => {
+        const opt = document.createElement('option');
+        opt.value = b.key;
+        opt.textContent = b.label;
+        if (b.key === physicsAnim.selectedCustomBone) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener('change', () => {
+        physicsAnim.selectedCustomBone = sel.value;
+        renderTab('poses');
+      });
+      sheetContent.appendChild(sel);
+
+      const boneKey = physicsAnim.selectedCustomBone;
+      const angles = physicsAnim.getCustomBoneAngles(boneKey);
+      const degFmt = (v) => `${Math.round(v)}°`;
+      sheetContent.appendChild(createStepperRow({
+        label: 'X (Pitch)', value: angles[0], defaultValue: 0, min: -135, max: 135, step: 5, format: degFmt,
+        onChange: (v) => physicsAnim.setCustomBoneAngle(boneKey, 0, v)
+      }));
+      sheetContent.appendChild(createStepperRow({
+        label: 'Y (Yaw)', value: angles[1], defaultValue: 0, min: -135, max: 135, step: 5, format: degFmt,
+        onChange: (v) => physicsAnim.setCustomBoneAngle(boneKey, 1, v)
+      }));
+      sheetContent.appendChild(createStepperRow({
+        label: 'Z (Roll)', value: angles[2], defaultValue: 0, min: -135, max: 135, step: 5, format: degFmt,
+        onChange: (v) => physicsAnim.setCustomBoneAngle(boneKey, 2, v)
+      }));
+
+      const cpGrid = document.createElement('div');
+      cpGrid.className = 'chip-grid';
+      cpGrid.appendChild(makeActionBtn('Reset Bone', () => { physicsAnim.resetCustomBone(boneKey); showToast(`Reset ${boneKey}`); renderTab('poses'); }));
+      cpGrid.appendChild(makeActionBtn('Reset All', () => { physicsAnim.resetAllCustomBones(); showToast('All bones reset to rest pose'); renderTab('poses'); }));
+      cpGrid.appendChild(makeActionBtn('Save Custom Pose', () => {
+        showToast(physicsAnim.saveCustomPose() ? 'Saved custom pose!' : 'Could not save pose');
+      }));
+      cpGrid.appendChild(makeActionBtn('Load Custom Pose', () => {
+        if (physicsAnim.loadCustomPose()) { showToast('Loaded custom pose'); renderTab('poses'); }
+        else showToast('No saved custom pose yet');
+      }));
+      sheetContent.appendChild(cpGrid);
+    }
+
+    addSectionLabel('Spring-Morph & Sway Physics');
     sheetContent.appendChild(createStepperRow({ label: 'Cloth & Hair Physics', value: physicsAnim.clothPhysics, defaultValue: 0.72, format: pctFmt, onChange: (v) => { physicsAnim.clothPhysics = v; physicsAnim.hairBounce = v; } }));
     sheetContent.appendChild(createStepperRow({ label: 'Soft-Body Jiggle', value: physicsAnim.softBodyJiggle, defaultValue: 0.55, format: pctFmt, onChange: (v) => { physicsAnim.softBodyJiggle = v; } }));
     sheetContent.appendChild(createStepperRow({ label: 'Wind Breeze', value: physicsAnim.windBreeze, defaultValue: 0.18, format: pctFmt, onChange: (v) => { physicsAnim.windBreeze = v; } }));
@@ -505,15 +592,17 @@ function renderTab(rawTab) {
       }
     }
 
-    addSectionLabel('Motion Loops (6)');
-    const aGrid = document.createElement('div'); aGrid.className = 'chip-grid';
-    ANIMATIONS.forEach((a) => aGrid.appendChild(makeActionBtn(a.label, () => { physicsAnim.setAnimation(a.id); renderTab('poses'); }, !physicsAnim.activeSituationClip && physicsAnim.animId === a.id)));
-    sheetContent.appendChild(aGrid);
+    if (!physicsAnim.customPoseMode) {
+      addSectionLabel('Motion Loops (6)');
+      const aGrid = document.createElement('div'); aGrid.className = 'chip-grid';
+      ANIMATIONS.forEach((a) => aGrid.appendChild(makeActionBtn(a.label, () => { physicsAnim.setAnimation(a.id); renderTab('poses'); }, !physicsAnim.activeSituationClip && physicsAnim.animId === a.id)));
+      sheetContent.appendChild(aGrid);
 
-    addSectionLabel('Natural Poses (12)');
-    const pGrid = document.createElement('div'); pGrid.className = 'chip-grid';
-    POSES.forEach((p) => pGrid.appendChild(makeActionBtn(p.label, () => { physicsAnim.setPose(p.id); renderTab('poses'); }, !physicsAnim.activeSituationClip && physicsAnim.poseId === p.id)));
-    sheetContent.appendChild(pGrid);
+      addSectionLabel('Natural Poses (12)');
+      const pGrid = document.createElement('div'); pGrid.className = 'chip-grid';
+      POSES.forEach((p) => pGrid.appendChild(makeActionBtn(p.label, () => { physicsAnim.setPose(p.id); renderTab('poses'); }, !physicsAnim.activeSituationClip && physicsAnim.poseId === p.id)));
+      sheetContent.appendChild(pGrid);
+    }
   } else if (tab === 'studio') {
     sheetTitle.textContent = 'Characters, HDRI & Capture';
 

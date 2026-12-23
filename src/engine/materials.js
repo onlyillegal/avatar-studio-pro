@@ -134,7 +134,8 @@ export class MaterialLibrary {
       hairGloss: 0.45,
       anatomyDetail: 0.55,
       areolaColor: '#c88872',
-      areolaSize: 0.50
+      areolaSize: 0.50,
+      styleBlend: 0.0
     };
 
     this.skinUniforms = {
@@ -154,7 +155,8 @@ export class MaterialLibrary {
       uBlush: { value: this.state.cheekBlush },
       uEyeshadow: { value: this.state.eyeshadow },
       uEyeliner: { value: this.state.eyeliner },
-      uLipGloss: { value: this.state.lipGloss }
+      uLipGloss: { value: this.state.lipGloss },
+      uStyleBlend: { value: this.state.styleBlend }
     };
 
     this.eyeUniforms = {
@@ -162,13 +164,18 @@ export class MaterialLibrary {
       uIrisPrimary: { value: new THREE.Color(this.state.irisTint) },
       uIrisGradient: { value: new THREE.Color(this.state.irisGradient) },
       uLimbalRing: { value: this.state.limbalRing },
-      uPupilSize: { value: this.state.pupilSize }
+      uPupilSize: { value: this.state.pupilSize },
+      uStyleBlend: { value: this.state.styleBlend }
     };
 
     this.hairUniforms = {
       uRootColor: { value: new THREE.Color(this.state.hairRoot) },
       uOmbreColor: { value: new THREE.Color(this.state.hairOmbre) },
-      uHairGloss: { value: this.state.hairGloss }
+      uHairGloss: { value: this.state.hairGloss },
+      uStyleBlend: { value: this.state.styleBlend },
+      uHairSway: { value: new THREE.Vector3(0, 0, 0) },
+      uHairTime: { value: 0 },
+      uHairGain: { value: 0.68 }
     };
 
     this.upgraded = {
@@ -374,7 +381,8 @@ export class MaterialLibrary {
                 uniform float uBlush;
                 uniform float uEyeshadow;
                 uniform float uEyeliner;
-                uniform float uLipGloss;`
+                uniform float uLipGloss;
+                uniform float uStyleBlend;`
               )
               .replace(
                 '#include <map_fragment>',
@@ -385,6 +393,9 @@ export class MaterialLibrary {
                 float lum = dot(baseRgb, vec3(0.299, 0.587, 0.114));
                 vec3 tinted = uSkinTone * clamp(lum * 1.15 + 0.08, 0.22, 1.05);
                 diffuseColor.rgb = mix(baseRgb, tinted, uSkinTintStrength * 0.78);
+                // Anime Hybrid gentle porcelain smoothing & warm midtone lift (no UV-mismatched overlays)
+                vec3 hybridSkin = mix(diffuseColor.rgb, uSkinTone * 1.06, 0.28);
+                diffuseColor.rgb = mix(diffuseColor.rgb, hybridSkin, uStyleBlend);
                 ` : `
                 // Clean flat PBR skin tone (no mismatched UV overlays)
                 diffuseColor.rgb = uSkinTone;
@@ -416,15 +427,20 @@ export class MaterialLibrary {
                 `vec3 nV = normalize(vViewPosition);
                 vec3 nS = normalize(normal);
                 float ndotv = clamp(dot(nS, nV), 0.0, 1.0);
-                float fres = pow(1.0 - ndotv, 2.5);
+                float fres = pow(1.0 - ndotv, mix(2.5, 1.85, uStyleBlend));
                 float wrapGlow = smoothstep(-0.1, 0.78, 1.0 - abs(ndotv));
                 float sssMask = ${isModularRig ? '1.0' : 'mix(0.6, 1.4, texture2D(uSssMap, vAspUv).r)'};
-                gl_FragColor.rgb += uSssColor * (fres * 0.11 + wrapGlow * 0.03) * uSssStrength * sssMask;
+                vec3 sssTint = mix(uSssColor, vec3(1.0, 0.72, 0.66), uStyleBlend * 0.75);
+                float styleLift = 1.0 + uStyleBlend * 0.95;
+                gl_FragColor.rgb += sssTint * (fres * 0.11 + wrapGlow * 0.03) * uSssStrength * sssMask * styleLift;
+                // Gentle highlight roll-off in Anime Hybrid mode
+                vec3 rolled = gl_FragColor.rgb / (vec3(1.0) + max(vec3(0.0), gl_FragColor.rgb - 0.82) * 0.35);
+                gl_FragColor.rgb = mix(gl_FragColor.rgb, rolled, uStyleBlend * 0.65);
                 #include <dithering_fragment>`
               );
           };
           phys.customProgramCacheKey = () => (isModularRig
-            ? (hasOrigMap ? 'asp-mpfb-skin-tex-v7' : 'asp-mpfb-skin-clean-v7')
+            ? (hasOrigMap ? 'asp-mpfb-skin-tex-v8' : 'asp-mpfb-skin-clean-v8')
             : (isFace ? 'asp-4k-face-skin-v5' : 'asp-4k-body-skin-v5'));
           this.upgraded[kind].push(phys);
         } else if (kind === 'eye') {
@@ -441,7 +457,8 @@ export class MaterialLibrary {
                 uniform vec3 uIrisPrimary;
                 uniform vec3 uIrisGradient;
                 uniform float uLimbalRing;
-                uniform float uPupilSize;`
+                uniform float uPupilSize;
+                uniform float uStyleBlend;`
               )
               .replace(
                 '#include <map_fragment>',
@@ -460,18 +477,57 @@ export class MaterialLibrary {
                 // Preserve real sclera & iris detail on MPFB2/VRM eyes; subtly tint iris hues only
                 float sat = length(diffuseColor.rgb - vec3(eyeLum));
                 float irisDepth = smoothstep(0.06, 0.25, sat);
-                diffuseColor.rgb = mix(diffuseColor.rgb, iCol * (0.45 + eyeLum * 1.25), irisDepth * 0.38);
+                diffuseColor.rgb = mix(diffuseColor.rgb, iCol * (0.45 + eyeLum * 1.25), irisDepth * mix(0.38, 0.62, uStyleBlend));
+                // Boost crisp anime iris vibrance & subtle sparkle glints when Style Blend > 0
+                vec3 vibrant = mix(vec3(eyeLum), diffuseColor.rgb, 1.0 + uStyleBlend * 0.45);
+                diffuseColor.rgb = mix(diffuseColor.rgb, vibrant, irisDepth);
                 `}`
               );
           };
-          phys.customProgramCacheKey = () => (isModularRig && !hasOrigMap ? 'asp-mod-iris-v5' : 'asp-mpfb-eye-v6');
+          phys.customProgramCacheKey = () => (isModularRig && !hasOrigMap ? 'asp-mod-iris-v5' : 'asp-mpfb-eye-v8');
           this.upgraded.eye.push(phys);
         } else if (kind === 'hair') {
+          // Compute crown Y so hair roots stay locked to the scalp while mid-lengths & tips sway freely
+          let hairMinY = 1.0, hairMaxY = 1.65;
+          const hPos = obj?.geometry?.attributes?.position;
+          if (hPos) {
+            hairMinY = Infinity; hairMaxY = -Infinity;
+            for (let i = 0; i < hPos.count; i++) {
+              const y = hPos.getY(i);
+              if (y < hairMinY) hairMinY = y;
+              if (y > hairMaxY) hairMaxY = y;
+            }
+            if (!isFinite(hairMinY) || hairMaxY <= hairMinY) { hairMinY = 1.0; hairMaxY = 1.65; }
+          }
+          phys.userData.uHairCrownY = { value: hairMaxY };
+          phys.userData.uHairBotY = { value: hairMinY };
           phys.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, this.hairUniforms);
+            shader.uniforms.uHairCrownY = phys.userData.uHairCrownY;
+            shader.uniforms.uHairBotY = phys.userData.uHairBotY;
             shader.vertexShader = shader.vertexShader
-              .replace('#include <common>', '#include <common>\nvarying vec2 vHairUv;')
-              .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHairUv = uv;');
+              .replace(
+                '#include <common>',
+                `#include <common>
+                varying vec2 vHairUv;
+                uniform vec3 uHairSway;
+                uniform float uHairTime;
+                uniform float uHairGain;
+                uniform float uHairCrownY;
+                uniform float uHairBotY;`
+              )
+              .replace(
+                '#include <begin_vertex>',
+                `#include <begin_vertex>
+                vHairUv = uv;
+                float hSpan = max(0.08, uHairCrownY - uHairBotY);
+                float hWeight = clamp((uHairCrownY - transformed.y) / hSpan, 0.0, 1.0);
+                hWeight = hWeight * hWeight;
+                float wave = sin(uHairTime * 2.8 + transformed.y * 6.5 + transformed.x * 5.0);
+                float waveZ = cos(uHairTime * 2.2 + transformed.y * 5.5 + transformed.z * 4.0);
+                transformed.x += (uHairSway.x + wave * 0.018) * hWeight * uHairGain;
+                transformed.z += (uHairSway.z + waveZ * 0.012) * hWeight * uHairGain;`
+              );
             shader.fragmentShader = shader.fragmentShader
               .replace(
                 '#include <common>',
@@ -479,6 +535,7 @@ export class MaterialLibrary {
                 uniform vec3 uRootColor;
                 uniform vec3 uOmbreColor;
                 uniform float uHairGloss;
+                uniform float uStyleBlend;
                 varying vec2 vHairUv;`
               )
               .replace(
@@ -489,10 +546,11 @@ export class MaterialLibrary {
                 float hLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
                 diffuseColor.rgb = mix(diffuseColor.rgb, hTint * (0.45 + hLum * 1.15), ${hasOrigMap ? '0.72' : '0.82'});
                 float halo1 = exp(-pow((vHairUv.y - 0.68) * 10.0, 2.0));
-                diffuseColor.rgb += mix(vec3(0.14, 0.11, 0.10), uOmbreColor, 0.12) * halo1 * 0.08 * uHairGloss;`
+                float animeBand = exp(-pow((vHairUv.y - 0.62) * 16.0, 2.0)) * uStyleBlend * 0.24;
+                diffuseColor.rgb += mix(vec3(0.14, 0.11, 0.10), uOmbreColor, 0.12) * halo1 * 0.08 * uHairGloss + vec3(0.95, 0.90, 0.86) * animeBand;`
               );
           };
-          phys.customProgramCacheKey = () => (hasOrigMap ? 'asp-hair-tex-v8' : 'asp-hair-aniso-v5');
+          phys.customProgramCacheKey = () => (hasOrigMap ? 'asp-hair-tex-sway-v9' : 'asp-hair-aniso-sway-v9');
           this.upgraded.hair.push(phys);
         } else {
           this.upgraded[kind].push(phys);
@@ -508,11 +566,29 @@ export class MaterialLibrary {
     return this.upgraded.bodySkin[0] || this.upgraded.faceSkin[0] || null;
   }
 
+  updateHairSway(vec, time, gain) {
+    this.hairUniforms.uHairSway.value.set(vec.x || 0, vec.y || 0, vec.z || 0);
+    this.hairUniforms.uHairTime.value = time;
+    this.hairUniforms.uHairGain.value = gain;
+  }
+
   update(partial) {
     Object.assign(this.state, partial);
     if (partial.skinTone !== undefined) this.skinUniforms.uSkinTone.value.set(partial.skinTone);
     if (partial.skinTintStrength !== undefined) this.skinUniforms.uSkinTintStrength.value = partial.skinTintStrength;
     if (partial.subsurfaceGlow !== undefined) this.skinUniforms.uSssStrength.value = partial.subsurfaceGlow;
+    if (partial.styleBlend !== undefined) {
+      const sb = THREE.MathUtils.clamp(partial.styleBlend, 0, 1);
+      this.skinUniforms.uStyleBlend.value = sb;
+      this.eyeUniforms.uStyleBlend.value = sb;
+      this.hairUniforms.uStyleBlend.value = sb;
+      [...this.upgraded.faceSkin, ...this.upgraded.bodySkin].forEach((m) => {
+        if (m.userData.isModularRig && m.normalScale) {
+          const ns = THREE.MathUtils.lerp(0.18, 0.055, sb);
+          m.normalScale.set(ns, ns);
+        }
+      });
+    }
     if (partial.skinDew !== undefined) {
       const r = THREE.MathUtils.lerp(0.58, 0.38, partial.skinDew);
       const cc = THREE.MathUtils.lerp(0.0, 0.35, partial.skinDew);
@@ -539,7 +615,7 @@ export class MaterialLibrary {
     if (partial.hairOmbre !== undefined) this.hairUniforms.uOmbreColor.value.set(partial.hairOmbre);
     if (partial.hairGloss !== undefined) {
       this.hairUniforms.uHairGloss.value = partial.hairGloss;
-      this.upgraded.hair.forEach((m) => { m.clearcoat = partial.hairGloss * 0.6; });
+      this.upgraded.hair.forEach((m) => { m.clearcoat = partial.hairGloss * 0.25; });
     }
     if (partial.anatomyDetail !== undefined) this.skinUniforms.uAnatomyDetail.value = partial.anatomyDetail;
     if (partial.areolaColor !== undefined) this.skinUniforms.uAreolaColor.value.set(partial.areolaColor);

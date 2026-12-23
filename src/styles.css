@@ -121,3 +121,20 @@ body.ui-hidden .top-bar, body.ui-hidden .editor-sheet, body.ui-hidden .bottom-do
 .clip-mini-btn.danger { color: #ff8aa8; border-color: rgba(255, 120, 150, 0.35); }
 .clip-controls { display: flex; gap: 6px; align-items: center; }
 .empty-hint { font-size: 11px; color: var(--text-muted); padding: 6px 4px; text-align: center; }
+.pose-select {
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  backdrop-filter: blur(14px);
+}
+.pose-select option {
+  background: #1a1824;
+  color: #fff;
+}
